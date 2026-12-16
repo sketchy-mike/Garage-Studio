@@ -33,6 +33,7 @@ job = {'status': 'idle'}
 last_job = 0
 boot_id = uuid.uuid4().hex
 job_id = None
+save_client = None
 
 def diagnostic(event):
     print('Garage Studio: ' + event, flush=True)
@@ -40,20 +41,27 @@ def diagnostic(event):
 diagnostic('server started')
 
 def decrypt_save(data, name, creds):
-    global job
+    global job, save_client
     diagnostic('decryption worker started')
     try:
         with tempfile.TemporaryDirectory(prefix='garage-') as tmp:
             path = Path(tmp) / name
             path.write_bytes(data)
             del data
-            client = garlic.Garlic(key=creds['worker_key'], install_id=creds.get('installation_id'))
-            client.queue_wait = 300
+            if save_client is None:
+                save_client = garlic.Garlic(key=creds['worker_key'], install_id=creds.get('installation_id'))
+            client = save_client
+            client.queue_wait = 1800
             def progress(info):
                 phase = info.get('status', '') if isinstance(info, dict) else ''
-                if phase not in ('sending', 'queued', 'running', 'done', 'completed', 'pending'):
+                if phase not in ('sending', 'queued', 'running', 'done', 'completed', 'pending', 'limited'):
                     return
                 with lock:
+                    if phase == 'limited' or info.get('limited') is not None:
+                        phase = 'limited'
+                        job['retryAt'] = time.time() + max(0, float(info.get('limited') or 0))
+                    else:
+                        job.pop('retryAt', None)
                     if job.get('phase') != phase:
                         job['phase'] = phase
                         diagnostic('job phase: ' + phase)
@@ -64,9 +72,9 @@ def decrypt_save(data, name, creds):
             job = {'status': 'done', 'files': result}
         diagnostic('decryption completed; temporary files removed')
     except garlic.RateLimited as exc:
-        diagnostic('decryption rate limited')
+        diagnostic('decryption rate limited; retry-after seconds: ' + str(exc.retry_after))
         with lock:
-            wait = max(60, int(exc.retry_after or 60))
+            wait = max(60, int(__import__('math').ceil(exc.retry_after or 60)))
             job = {'status': 'error', 'error': f'GarlicSaves rate limit. Wait at least {wait} seconds before retrying.', 'retryAt': time.time() + wait}
     except Exception as exc:
         diagnostic('decryption exception: ' + type(exc).__name__)

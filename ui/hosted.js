@@ -75,7 +75,7 @@ btn.addEventListener('click',async()=>{
  let job;try{job=await statusRequest();misses=0}catch(e){misses++;msg.textContent='Connection interrupted. Reconnecting ('+misses+')…';continue}
  if(job.boot!==before.boot)throw Error('Server restarted. Job status lost; reconnect GarlicSaves. No automatic resubmission.');
  if(job.id!==id){if(!accepted)throw Error('Upload not confirmed. No automatic resubmission.');throw Error('Job no longer available.')}
- if(job.status==='running'){msg.textContent='Decryption: '+(job.phase||'processing')+'…';continue}
+ if(job.status==='running'){msg.textContent=job.phase==='limited'?'GarlicSaves rate limit: waiting before retry ('+Math.max(0,Math.ceil((job.retryAt||0)-Date.now()/1000))+' s)…':'Decryption: '+(job.phase||'processing')+'…';continue}
  if(job.status==='done'){msg.textContent='Decryption successful. Temporary files removed.';for(const f of job.files)line(panel,'p',f.name+' · '+f.size+' bytes');return}
  throw Error(job.error||job.status)
  }

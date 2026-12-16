@@ -48,16 +48,29 @@ export const COMMON = ['rims', 'tyres', 'bumper_f', 'bumper_r', 'bullbars', 'ski
   'calipers', 'livery', 'windows'];
 
 // the catalogue: fetched once; {base, garage (garage3d.readGarage), slots, slotByName, byPart, models}
-export async function catalogue(api) {
+export function resetCatalogue() { CAT = null; LOADING = null; }
+export async function catalogue(api, local = null) {
   if (CAT) return CAT;
   return (LOADING ||= (async () => {
     const idx = await api('/api/models3d');
     const base = idx?.assets?.base;
     if (!base) throw Object.assign(new Error('3D is off'), {code: 'off'});
-    const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
-    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {code: 'fetch'});
-    const j = await r.json();
+    let j;
+    if (local) j = local.manifest;
+    else {
+      const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {code: 'fetch'});
+      j = await r.json();
+    }
     const garage = G3.readGarage(j, base);
+    if (!Object.keys(garage).length) throw new Error('No vehicles in asset manifest');
+    if (local) {
+      const walk = obj => { if (!obj || typeof obj !== 'object') return;
+        if (typeof obj.url === 'string' && obj.url.startsWith(base)) { obj.url = local.resolve(obj.url.slice(base.length)); return; }
+        for (const value of Object.values(obj)) walk(value);
+      };
+      walk(garage);
+    }
     const names = {};
     for (const [h, n] of Object.entries(j.mod_slots || {})) if (HEX.test(h) && typeof n === 'string') names[h] = n;
     const slots = {}, byPart = {}, models = {};
@@ -112,7 +125,7 @@ export function assembleCar(car, swaps = {}, tier = 'web') {
   const v = CAT?.garage?.[car.model];
   if (!v) return null;
   const words = (car.words || []).filter(w => HEX.test(w));
-  const cfg = G3.closestConfig(v, words);
+  const cfg = car.config != null && v.configs[String(car.config)] ? String(car.config) : G3.closestConfig(v, words);
   const c = v.configs[cfg];
   const own = G3.modsFromWords(v, cfg, words), extra = [], missing = [], foreign = [];
   const cfgParts = new Set([...(c?.parts || []), ...(c?.implied || [])]);

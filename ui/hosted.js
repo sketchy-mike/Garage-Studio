@@ -61,3 +61,15 @@ document.getElementById('files').addEventListener('change',async e=>{
   }catch(err){status.textContent='Cannot inspect ZIP: '+err.message}
  }
 });
+const authButton=document.getElementById('garlic-signin'),authStatus=document.getElementById('garlic-status');
+async function auth(post=false){
+ try{
+ const r=await fetch('/api/hosted/auth',{method:post?'POST':'GET',headers:post?{'X-Garage-Studio':'1'}:{},cache:'no-store'});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ const a=await r.json();authStatus.replaceChildren();
+ authButton.disabled=['starting','waiting','connected'].includes(a.status);
+ if(a.status==='waiting'){line(authStatus,'p','Enter this code on GarlicSaves: '+a.code);const link=line(authStatus,'a','Open GarlicSaves');link.href=a.link;link.target='_blank';link.rel='noopener noreferrer'}
+ else line(authStatus,'p',({idle:'Not connected',starting:'Requesting device code…',connected:'GarlicSaves connected for this server session.',error:'Sign-in failed or expired. Try again.',retry_later:'Wait 30 seconds before retrying.'})[a.status]||a.status);
+ }catch(e){authStatus.textContent='Connection unavailable: '+e.message;authButton.disabled=false}
+}
+authButton.addEventListener('click',()=>auth(true));auth();setInterval(()=>auth(),5000);

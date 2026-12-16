@@ -11,3 +11,27 @@
 .studio-brand { gap:8px; font-weight:700; letter-spacing:.08em; color:var(--text); }
 .studio-brand small { font-size:10px; color:var(--text-3); }
 .studio-mark { display:grid; place-items:center; width:44px; height:44px; border:1px solid #78aaff; border-radius:10px; color:#c9ddff; font-size:20px; }
+
+/* Touch-first layout; keep the existing 3D canvas and editing controls. */
+@media (max-width: 760px) {
+  html,body { height:100%; }
+  body { display:flex; flex-direction:column; }
+  .side { height:auto; flex:none; padding:8px 12px; gap:6px; overflow:visible; border-right:0; border-bottom:1px solid var(--line); }
+  .studio-brand { display:flex; justify-content:flex-start; padding:0; font-size:14px; }
+  .studio-mark { width:30px; height:30px; font-size:13px; }
+  .studio-brand small { display:none; }
+  .nav { display:flex; overflow-x:auto; gap:4px; padding-bottom:4px; }
+  .nav-title { display:none; }
+  .nav-link { flex:none; white-space:nowrap; min-height:44px; padding:8px 10px; }
+  .side-foot { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+  .side-foot .based { font-size:10px; margin:0; flex-basis:100%; }
+  .main { flex:1; height:auto; min-height:0; }
+  .top { padding:8px 12px; gap:8px; }
+  #view { padding:12px 10px 32px; min-height:0; }
+  .grid.two,.grid.three,.mx-grid,.tn-grid { grid-template-columns:minmax(0,1fr); }
+  .m3-slot { height:clamp(220px,45vh,420px); }
+  .m3-host canvas { touch-action:none; }
+  .btn,button,input,select { min-height:44px; }
+  input,select,textarea { font-size:16px; max-width:100%; }
+  .mx-parts { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
+}

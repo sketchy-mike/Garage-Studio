@@ -6,6 +6,10 @@ import sys
 import json
 import threading
 import time
+import tempfile
+import re
+import hashlib
+import socket
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -24,6 +28,26 @@ state = {"status": "idle"}
 credentials = None
 stop = threading.Event()
 last_start = 0
+job = {'status': 'idle'}
+last_job = 0
+
+def decrypt_save(data, name, creds):
+    global job
+    try:
+        with tempfile.TemporaryDirectory(prefix='garage-') as tmp:
+            path = Path(tmp) / name
+            path.write_bytes(data)
+            del data
+            client = garlic.Garlic(key=creds['worker_key'], install_id=creds.get('installation_id'))
+            top = Path(client.decrypt(str(path), str(Path(tmp) / 'decoded')))
+            files = [p for p in top.rglob('*') if p.is_file()] if top.is_dir() else [top]
+            result = [{'name': p.name, 'size': p.stat().st_size} for p in files[:100]]
+        with lock:
+            job = {'status': 'done', 'files': result}
+    except Exception as exc:
+        with lock:
+            job = {'status': 'error', 'error': type(exc).__name__}
+
 
 def sign_in():
     global credentials, state
@@ -69,7 +93,7 @@ class Preview(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return False
-        if path.startswith("/api/") and path != "/api/hosted/auth":
+        if path.startswith("/api/") and path not in ("/api/hosted/auth", "/api/hosted/decrypt"):
             self.send_error(503, "Save engine unavailable in hosted UI preview")
             return False
         return True
@@ -88,6 +112,11 @@ class Preview(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.allowed():
+            if urlsplit(self.path).path == '/api/hosted/decrypt':
+                with lock:
+                    value = dict(job)
+                self.reply(value)
+                return
             if urlsplit(self.path).path == '/api/hosted/auth':
                 with lock:
                     value = dict(state)
@@ -104,7 +133,36 @@ class Preview(SimpleHTTPRequestHandler):
             super().do_HEAD()
 
     def do_POST(self):
-        global state, credentials, last_start
+        global state, credentials, last_start, job, last_job
+        if urlsplit(self.path).path == '/api/hosted/decrypt':
+            if not self.allowed():
+                return
+            origin = 'https://' + os.environ.get('RENDER_EXTERNAL_HOSTNAME', '')
+            name = self.headers.get('X-Save-Name', '')
+            digest = self.headers.get('X-Save-SHA256', '')
+            if self.headers.get('Origin') != origin or self.headers.get('X-Garage-Studio') != '1' or not re.fullmatch(r'sdimg_SAVEDATASARC[0-9]{4}', name) or not re.fullmatch(r'[0-9a-f]{64}', digest) or self.headers.get('Content-Length') != '8388608' or self.headers.get('Transfer-Encoding'):
+                self.send_error(400)
+                return
+            with lock:
+                if credentials is None or job['status'] == 'running' or time.monotonic()-last_job < 30:
+                    self.reply({'error':'Connect GarlicSaves or wait for current job'}, 409)
+                    return
+                creds = dict(credentials)
+                job = {'status':'running'}
+                last_job = time.monotonic()
+            try:
+                self.connection.settimeout(60)
+                data = self.rfile.read(8388608)
+                if len(data)!=8388608 or hashlib.sha256(data).hexdigest()!=digest:
+                    raise ValueError('Upload integrity mismatch')
+                threading.Thread(target=decrypt_save,args=(data,name,creds),daemon=True).start()
+            except (OSError, ValueError):
+                with lock:
+                    job = {'status':'error','error':'Upload failed integrity check'}
+                self.reply(job,400)
+                return
+            self.reply({'status':'running'},202)
+            return
         if urlsplit(self.path).path != "/api/hosted/auth":
             self.send_error(405)
             return

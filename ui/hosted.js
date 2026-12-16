@@ -45,7 +45,7 @@ async function inspect(file){
   else if(!sizeOK)status='Size mismatch';
   rows.push({name,size:a.size,status,story:/^sdimg_SAVEDATASARC\d{4}$/.test(name)});
  }
- return {rows,missing:[...new Set([...Object.keys(hashes),...Object.keys(sizes)])].filter(n=>!entries.has(n))};
+ return {rows,read,hashes,missing:[...new Set([...Object.keys(hashes),...Object.keys(sizes)])].filter(n=>!entries.has(n))};
 }
 document.getElementById('files').addEventListener('change',async e=>{
  const run=++generation,files=Array.from(e.target.files);out.replaceChildren();
@@ -53,11 +53,11 @@ document.getElementById('files').addEventListener('change',async e=>{
   const panel=document.createElement('div');out.append(panel);line(panel,'h3',f.name);
   if(!/\.zip$/i.test(f.name)){line(panel,'p',(f.size/1048576).toFixed(2)+' MiB — selected only');continue}
   const status=line(panel,'p','Inspecting ZIP and checking hashes…');
-  try{const {rows,missing}=await inspect(f);if(run!==generation)return;status.textContent=rows.filter(r=>r.story).length+' story save images found. '+rows.filter(r=>r.status==='Verified').length+' files verified against supplied metadata.';
+  try{const {rows,missing,read,hashes}=await inspect(f);if(run!==generation)return;status.textContent=rows.filter(r=>r.story).length+' story save images found. '+rows.filter(r=>r.status==='Verified').length+' files verified against supplied metadata.';
    const list=document.createElement('ul');panel.append(list);for(const r of rows)line(list,'li',r.name+' · '+(r.size/1048576).toFixed(2)+' MiB · '+r.status);
    if(missing.length)line(panel,'p','Missing metadata-listed files: '+missing.join(', '));
-   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}}
-   line(panel,'p','Inspection only. No files uploaded, decrypted or edited.');
+   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}const btn=line(panel,'button','Decrypt selected save');btn.disabled=!rows.some(r=>r.story&&r.status==='Verified');const msg=line(panel,'p','');btn.addEventListener('click',async()=>{if(!confirm('Send the selected encrypted save to the private Render server and GarlicSaves for decryption?'))return;btn.disabled=true;try{const name=select.value;const data=await read(name);const response=await fetch('/api/hosted/decrypt',{method:'POST',headers:{'X-Garage-Studio':'1','X-Save-Name':name,'X-Save-SHA256':hashes[name],'Content-Type':'application/octet-stream'},body:data});if(!response.ok)throw Error('HTTP '+response.status);msg.textContent='Decryption running…';while(true){await new Promise(r=>setTimeout(r,5000));const res=await fetch('/api/hosted/decrypt',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const job=await res.json();if(job.status==='running')continue;if(job.status==='done'){msg.textContent='Decryption successful. Temporary files removed.';for(const f of job.files)line(panel,'p',f.name+' · '+f.size+' bytes');break}throw Error(job.error||job.status)}}catch(e){msg.textContent='Decryption: '+e.message}finally{btn.disabled=false}})}
+   line(panel,'p','ZIP inspection is local. Decryption requires explicit approval; no save edits are enabled.');
   }catch(err){status.textContent='Cannot inspect ZIP: '+err.message}
  }
 });

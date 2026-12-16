@@ -58,8 +58,15 @@ export async function catalogue(api, local = null) {
     let j;
     if (local) j = local.manifest;
     else {
-      const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
-      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {code: 'fetch'});
+      const manifestURL = new URL('manifest.json', base).href;
+      const safeURL = new URL(manifestURL).origin + '/…/manifest.json';
+      let r;
+      try {
+        r = await fetch(manifestURL, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(60000)});
+      } catch (e) {
+        throw new Error('Manifest request failed at ' + safeURL + ' (' + e.name + ': ' + e.message + '). Browser may hide CORS, network or server errors.');
+      }
+      if (!r.ok) throw Object.assign(new Error('Manifest HTTP ' + r.status + ' at ' + safeURL), {code: 'fetch'});
       j = await r.json();
     }
     const garage = G3.readGarage(j, base);

@@ -6,6 +6,21 @@ let viewer,cat,lastModel='',timer,serial=0,latest,base='',local=null,queue=Promi
 const $=id=>document.getElementById(id);
 const status=t=>$('preview-status').textContent=t;
 const stock=fetch('/studio/stock-words.json').then(r=>r.ok?r.json():{}).then(j=>j.models||{}).catch(()=>({}));
+const DEFAULT_ASSETS='https://savegarage.dev/assets3d/';
+let automatic=true;
+async function assetIndex(){
+  if(!automatic)return {assets:{base}};
+  // Use the inherited engine's grant/configuration when running with the backend.
+  // Static deployments have no engine; the server decides whether public access is allowed.
+  let response;
+  try{response=await fetch('/api/models3d',{cache:'no-store',signal:AbortSignal.timeout(10000)})}catch(e){throw new Error('Asset service unavailable: '+e.message)}
+  if(response.status===404||response.status===405)return {assets:{base:DEFAULT_ASSETS}};
+  if(!response.ok)throw new Error('Asset service HTTP '+response.status);
+  if(!(response.headers.get('content-type')||'').includes('json'))return {assets:{base:DEFAULT_ASSETS}};
+  const index=await response.json();
+  if(!index?.assets?.base)throw new Error('3D assets are disabled by the engine');
+  return index;
+}
 const shared=/^(rims(?:_front|_rear)?|tyres(?:_rear)?)$/;
 function camera(mode){
   if(!viewer||!lastModel)return;
@@ -27,10 +42,10 @@ async function draw(id){
   if(id!==serial)return;
   const state=latest;
   if(!state?.model){clear();status('Select a vehicle.');return}
-  if(!base){status('Import a local asset folder or connect an authorized library.');return}
+  if(!automatic&&!base){status('Import a local asset folder or connect an authorized library.');return}
   try{
     status('Loading vehicle…');
-    cat=await catalogue(async()=>({assets:{base}}),local);
+    cat=await catalogue(assetIndex,local);
     const native=await stock;
     if(id!==serial)return;
     const vehicle=cat.garage[state.model];
@@ -57,19 +72,21 @@ async function draw(id){
     lastModel=state.model;viewer.setSpin(false);
     if(changed||state.focus){$('preview-camera').value=changed?'overview':state.camera||'overview';camera($('preview-camera').value)}
     status((missing.length+(a.missing?.length||0))+' selections without preview geometry. '+(words.length?'Native stock matched. ':'Default manifest configuration. ')+'Width, kits, finishes and performance may not be visualized.');
-  }catch(e){if(id===serial&&e.name!=='AbortError'){clear();status('3D unavailable: '+e.message)}}
+  }catch(e){if(id===serial&&e.name!=='AbortError'){clear();status('3D unavailable: '+e.message+'. Import a local asset folder or retry the hosted library.')}}
 }
-async function source(next,files=null){
+async function source(next,files=null,auto=false){
   ++serial;clearTimeout(timer);viewer?.ctl?.abort();
   await queue.catch(()=>{});
   clear();resetCatalogue();cat=null;
   for(const u of urls)URL.revokeObjectURL(u);urls=[];
-  base=next;local=files;schedule();
+  base=next;local=files;automatic=auto;schedule();
 }
 window.addEventListener('garage-preview',e=>{latest=e.detail;schedule(200)});
 $('preview-connect').onclick=async()=>{
   try{
-    const u=new URL($('preview-base').value.trim());
+    const value=$('preview-base').value.trim();
+    if(!value||value===DEFAULT_ASSETS){try{sessionStorage.removeItem('garage-preview-base')}catch{};await source('',null,true);return}
+    const u=new URL(value);
     if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Use an authorized HTTPS asset folder');
     if(!u.pathname.endsWith('/'))u.pathname+='/';
     try{sessionStorage.setItem('garage-preview-base',u.href)}catch{}
@@ -96,5 +113,5 @@ $('preview-camera').onchange=e=>camera(e.target.value);
 $('preview-in').onclick=()=>viewer?.zoom(.8);
 $('preview-out').onclick=()=>viewer?.zoom(1.25);
 $('preview-reset').onclick=()=>viewer?.reset();
-try{const saved=sessionStorage.getItem('garage-preview-base');if(saved){$('preview-base').value=saved;base=saved}}catch{}
+try{const saved=sessionStorage.getItem('garage-preview-base');if(saved&&saved!==DEFAULT_ASSETS){$('preview-base').value=saved;base=saved;automatic=false}else $('preview-base').value=DEFAULT_ASSETS}catch{}
 window.dispatchEvent(new Event('garage-preview-ready'));

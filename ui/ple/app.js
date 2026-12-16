@@ -1,4 +1,4 @@
-// Predatuh’s Leoniduh Edituh: the app's own interface. A dashboard with a sidebar over the engine's local API
+// Garage Studio: the app's own interface. A dashboard with a sidebar over the engine's local API
 // (docs/API.md): open a save from this PC or the PS5, edit it section by section, then save and send it back.
 // Sections this interface doesn't have yet open in the classic editor (classic.html), which shares the open save.
 'use strict';
@@ -72,7 +72,7 @@
   // XBOX (1.2.0): the classic Xbox page's own error lines (ui/xbox-download.js, LotteWS's Xbox cloud workflow, GPL v3)
   const XBOX_ERR = {
     xbox_windows_required:'Xbox cloud saves need Windows and the Xbox app.',
-    xbox_game_missing:'Predatuh’s Leoniduh Edituh hasn’t checked an Xbox account for GTA VI yet. On Home choose Check my Xbox account, then Use this account.',
+    xbox_game_missing:'Garage Studio hasn’t checked an Xbox account for GTA VI yet. On Home choose Check my Xbox account, then Use this account.',
     xbox_game_not_played:'GTA VI isn’t in this Xbox account’s game history, and its cloud has no GTA VI saves. Check that the Xbox app is signed in to the account you play GTA VI on, then choose Check Xbox account again. Downloads you already made stay on this PC.',
     xbox_not_connected:'Confirm your Xbox account first.',
     xbox_no_download:'Download Xbox saves first.',
@@ -90,31 +90,31 @@
     xbox_no_changes:'Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.',
     xbox_sent_already:'Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.',
     xbox_confirm_needed:'Confirm the send first.',
-    xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Predatuh’s Leoniduh Edituh, then try again. If it fails again, restart the PC. Show details says what went wrong.',
+    xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Garage Studio, then try again. If it fails again, restart the PC. Show details says what went wrong.',
     xbox_folder_failed:'The backup directory could not be selected.',
-    xbox_open_folder_failed:'Predatuh’s Leoniduh Edituh couldn’t open the download folder. Download your Xbox saves again, then try again.',
+    xbox_open_folder_failed:'Garage Studio couldn’t open the download folder. Download your Xbox saves again, then try again.',
     xbox_app_not_found:'Windows couldn’t find the Xbox app for your Windows account. Install or update the Xbox app and Gaming Services from the Microsoft Store, restart the PC, open the Xbox app once and sign in, then try again.',
     xbox_app_missing:'The Xbox app isn’t installed for your Windows account. Install it from the Microsoft Store, open it once and sign in, then try again.',
-    xbox_helper_failed:'The Xbox app is installed, but Predatuh’s Leoniduh Edituh’s helper couldn’t start inside it. Security software or a Windows policy most likely blocked it. Allow Predatuh’s Leoniduh Edituh in your antivirus or security app, or start Predatuh’s Leoniduh Edituh once with Run as administrator, then try again.',
+    xbox_helper_failed:'The Xbox app is installed, but Garage Studio’s helper couldn’t start inside it. Security software or a Windows policy most likely blocked it. Allow Garage Studio in your antivirus or security app, or start Garage Studio once with Run as administrator, then try again.',
     xbox_gaming_services:'The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.',
     xbox_signed_out:'No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.',
     xbox_account_changed:'The Xbox app is now signed in to a different account. Go back to Sign in and start again.',
     xbox_broker_timeout:'The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.',
-    xbox_broker_failed:'The Xbox app couldn’t sign you in for Predatuh’s Leoniduh Edituh. Open the Xbox app, sign out and back in, then try again.',
-    xbox_profile_check_failed:'The Xbox app is signed in, but Xbox Live didn’t accept its sign-in for Predatuh’s Leoniduh Edituh. Open the Xbox app, sign out, sign back in with the account that plays GTA VI, check that Windows sets the time automatically, restart the PC, then try again. If it still fails, Xbox Live may be having problems: wait an hour, then try again.',
-    xbox_broker_closed:'The link to the Xbox app on this PC kept stopping, even when Predatuh’s Leoniduh Edituh started it again. Open the Xbox app, check that you’re signed in, then try again.',
-    xbox_signin_expired:'The Xbox app’s sign-in ran out, and it didn’t give a new one when Predatuh’s Leoniduh Edituh asked. Open the Xbox app, sign out and back in, then try again.',
+    xbox_broker_failed:'The Xbox app couldn’t sign you in for Garage Studio. Open the Xbox app, sign out and back in, then try again.',
+    xbox_profile_check_failed:'The Xbox app is signed in, but Xbox Live didn’t accept its sign-in for Garage Studio. Open the Xbox app, sign out, sign back in with the account that plays GTA VI, check that Windows sets the time automatically, restart the PC, then try again. If it still fails, Xbox Live may be having problems: wait an hour, then try again.',
+    xbox_broker_closed:'The link to the Xbox app on this PC kept stopping, even when Garage Studio started it again. Open the Xbox app, check that you’re signed in, then try again.',
+    xbox_signin_expired:'The Xbox app’s sign-in ran out, and it didn’t give a new one when Garage Studio asked. Open the Xbox app, sign out and back in, then try again.',
     xbox_cloud_denied:'Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.',
     xbox_cloud_not_found:'Xbox cloud storage has no GTA VI saves for this account yet. On your Xbox, start GTA VI while online and save once, go to Home and wait a minute, then choose Check Xbox account again. Downloads you already made stay on this PC.',
     xbox_cloud_changed:'The cloud save changed after you downloaded it. Download it again, redo your edits, then send.',
     xbox_save_not_in_cloud:'This save isn’t in your Xbox cloud any more: it may have been deleted on the Xbox, or this download is older than your saves there. Nothing was sent, and no save was changed. Download your Xbox saves again, make your edits on the new download, then send.',
-    xbox_save_ambiguous:'Xbox cloud storage lists this save more than once, so Predatuh’s Leoniduh Edituh can’t tell which one your Xbox uses. Nothing was sent, and no save was changed. Close GTA VI on your Xbox, wait a few minutes, download your Xbox saves again, then send.',
+    xbox_save_ambiguous:'Xbox cloud storage lists this save more than once, so Garage Studio can’t tell which one your Xbox uses. Nothing was sent, and no save was changed. Close GTA VI on your Xbox, wait a few minutes, download your Xbox saves again, then send.',
     xbox_service_busy:'Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.',
-    xbox_network:'Predatuh’s Leoniduh Edituh couldn’t open a connection to Xbox cloud storage from this computer, even after trying again. Check that this computer is online, turn off a VPN or proxy, allow Predatuh’s Leoniduh Edituh in your firewall or antivirus, then try again.',
+    xbox_network:'Garage Studio couldn’t open a connection to Xbox cloud storage from this computer, even after trying again. Check that this computer is online, turn off a VPN or proxy, allow Garage Studio in your firewall or antivirus, then try again.',
     xbox_connection_dropped:'The connection to Xbox cloud storage kept breaking off part way, even on a new connection each time. Wait a minute, then try again.',
     xbox_cloud_locked:'Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it). If it stays locked, start GTA VI once on the Xbox and quit it properly, send to another slot, or wait 10 minutes, then send again.',
     xbox_cloud_timeout:'Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.',
-    xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Predatuh’s Leoniduh Edituh on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
+    xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Garage Studio on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
   }
 
   function toast(msg, tone = 'cyan', ms = 4500) {
@@ -219,12 +219,11 @@
   // ---- routing
   // GARAGE FIRST (Dec 11): the car pages come first, with their own icons; the rest of the save under "Your save"
   const ROUTES = [
-    ['home', 'Home', 'pink', false], ['tutorial', 'Tutorial', 'yellow', false],
-    ['garage', 'Garage', 'cyan', true], ['mods', 'Mod shop', 'purple', true], ['tune', 'Tuning', 'cyan', true], ['addcar', 'Add a car', 'green', true], ['showroom', 'Showroom', 'yellow', true],
-    ['parts', 'Copy parts', 'pink', true], ['garagex', 'Garage extras', 'cyan', true],
-    ['overview', 'Overview', 'purple', true], ['money', 'Money', 'green', true], ['ammo', 'Ammo', 'orange', true], ['wardrobe', 'Wardrobe', 'pink', true], ['looks', 'Wardrobe extras', 'pink', true], ['gear', 'Weapons & gear', 'orange', true], ['player', 'Lucia & Jason', 'cyan', true], ['world', 'World & map', 'green', true],
-    ['teleport', 'Teleport', 'purple', true], ['completion', '100% completion', 'yellow', true], ['stats', 'Stats', 'cyan', true], ['trophies', 'Trophies', 'yellow', true], ['savedata', 'Save data', 'red', true],
-    ['tools', 'More tools', 'yellow', true], ['save', 'Save & download', 'pink', true]];
+    ['home','Home','cyan',false], ['tutorial','Help','cyan',false],
+    ['garage','My garages','cyan',true], ['addcar','Vehicle catalog','cyan',true],
+    ['mods','Customization studio','cyan',true], ['tune','Wheel & suspension tuning','cyan',true],
+    ['parts','Copy parts','cyan',true], ['garagex','Garage management','cyan',true],
+    ['showroom','Showroom','cyan',true], ['save','Save to console','cyan',true]];
   // DISCORD (Dec 15): the editor's Discord server, under Home in the left menu and on the pop-ups when the app opens
   const DISCORD_URL = 'https://discord.gg/JvdXExeV5';
   const discordBtn = (label = 'Join the Discord', cls = 'btn small') => `<button class="${cls}" data-act="open" data-url="${DISCORD_URL}">${label}</button>`;
@@ -252,6 +251,7 @@
     if (!ST) return;
     renderSide(); renderTop();
     const r = S.route;
+    if (!ROUTES.some(x => x[0] === r) && !['settings','credits'].includes(r)) { location.hash = '#/home'; return; }
     const needSave = ROUTES.find(x => x[0] === r)?.[3];
     const views = {home: viewHome, overview: viewOverview, money: viewMoney, ammo: viewAmmo, garage: viewGarage, addcar: viewAddCar, mods: viewMods, tune: viewTune, parts: viewParts, wardrobe: viewWardrobe, tools: viewTools,
       save: viewSave, settings: viewSettings, credits: viewCredits, admin: viewAdmin, tutorial: viewTutorial, showroom: () => viewAddCar({showroom: true}), ...(MORE().views || {})};
@@ -277,7 +277,7 @@
     const on = S.route;
     const nav = ROUTES.map(([id, label, tone, need]) => {
       const count = id === 'save' ? totalDraft() : 0, ic = NAV_ICON[id];
-      const after = id === 'home' ? `<a class="nav-link purple carnav side-discord" role="button" tabindex="0" data-act="open" data-url="${DISCORD_URL}" title="Help, builds and news: opens the Discord invite in your browser"><span class="nic">${navSvg('discord', 20)}</span>Join the Discord</a>` : id === 'tutorial' ? `<a class="nav-link green carnav side-open" role="button" tabindex="0" data-act="side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><span class="nic">${navSvg('opensave', 20)}</span>Open save</a>` : '';
+      const after = id === 'tutorial' ? `<a class="nav-link green carnav side-open" role="button" tabindex="0" data-act="side-open" title="Open a decrypted save file (SARC0001…SARC0010 or memory.dat)"><span class="nic">${navSvg('opensave', 20)}</span>Open save</a>` : '';
       return `${id === 'garage' ? '<div class="nav-title">Cars</div>' : id === 'overview' ? '<div class="nav-title">Your save</div>' : ''}<a class="nav-link ${tone}${ic ? ' carnav' : ''}${on === id ? ' on' : ''}${need && !hasSave() && !CAR_ROUTES.includes(id) ? ' off' : ''}" href="#/${id}">${ic ? `<span class="nic">${navSvg(id, 20)}</span>` : '<span class="dot"></span>'}${label}${count ? `<span class="count">${count}</span>` : ''}</a>${after}`;
     }).join('');
     if ($('#nav').innerHTML !== nav) $('#nav').innerHTML = nav;
@@ -376,7 +376,7 @@
     if (!GS_SIDE.includes(code)) return '';
     gsHot(); gsWant(false);
     const d = gsNow(), dec = GS_DECRYPT.includes(code), when = gsReopen(d);
-    const NOT_YOU = 'This isn’t you or the app.', SAFE = 'Your PS5, your network and Predatuh’s Leoniduh Edituh are fine, and your saves are safe on this PC.';
+    const NOT_YOU = 'This isn’t you or the app.', SAFE = 'Your PS5, your network and Garage Studio are fine, and your saves are safe on this PC.';
     const WAIT = 'There’s nothing else you or the app can do until GarlicSaves is back up. Keep an eye on the GarlicSaves light at the top: when it turns green, try again.';
     what = ['key_timeout', 'key_service_busy', 'key_queue_cap', 'key_rate_limited', 'key_gate_cap', 'send_keys_late'].includes(code) ? 'give the PS5 its transfer keys' : what || (dec ? 'decrypt your saves' : 'finish this');
     let tone = 'red', title, why;
@@ -388,7 +388,7 @@
       why = `${NOT_YOU} GarlicSaves is up, but its free queue isn’t taking new jobs${when ? ` (it reopens in ${when})` : ''}, so it couldn’t ${what}. ${SAFE} There’s nothing else you or the app can do until the queue opens again. Keep an eye on the GarlicSaves light at the top: when it says the queue is open, try again.`;
     } else if (!d && GS.fail) {
       title = 'GarlicSaves isn’t answering';
-      why = `Predatuh’s Leoniduh Edituh can’t reach GarlicSaves at all. If websites open on this PC, GarlicSaves is down: it isn’t you or the app. Your PS5 and your saves are fine: they stay safe on this PC. ${WAIT}`;
+      why = `Garage Studio can’t reach GarlicSaves at all. If websites open on this PC, GarlicSaves is down: it isn’t you or the app. Your PS5 and your saves are fine: they stay safe on this PC. ${WAIT}`;
     } else if (d && gsWeak(d)) {
       title = 'GarlicSaves is having trouble right now';
       why = `${NOT_YOU} GarlicSaves is up, but many of its jobs are failing right now${Number.isFinite(d.decryptRate) ? ` (${d.decryptRate}% of decrypts and ${Number.isFinite(d.encryptRate) ? d.encryptRate + '% of encrypts' : 'some encrypts'} work)` : ''}. ${SAFE} Wait a while, then try again.`;
@@ -540,8 +540,8 @@
       <h2 class="neon purple soft" style="margin:26px 0 0">Saves</h2>${platRow}
       <div class="grid two">${consoleCard}${pc}</div></div>`;
     return `<div class="page">
-      <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign-script neon pink flicker">Predatuh’s</span><span class="sign neon cyan" style="font-size:clamp(22px,3vw,34px)">LEONIDUH EDITUH</span>
-        <p class="lead" style="margin-top:10px">Edit your GTA VI story saves: money, ammo, your garage and more. Then send them back to your ${plat() === 'xbox' ? 'Xbox' : 'PS5'} from Save & download.</p></section>
+      <section class="hero tube pink"><span class="beta-sign big flicker-b" title="Beta: still in testing">BETA</span><span class="sign neon cyan" style="font-size:32px">Garage Studio</span>
+        <p class="lead" style="margin-top:10px">Customize your GTA VI vehicles and manage your garages. Then send them back to your ${plat() === 'xbox' ? 'Xbox' : 'PS5'} from Save & download.</p></section>
       ${retWait()}${cont}${platRow}
       <div class="grid two">${consoleCard}${pc}</div>
     </div>`;
@@ -619,7 +619,7 @@
     const head = `<h2 class="neon green soft">Get saves from your Xbox</h2>
       <p class="sub">Your GTA VI saves come straight from your Xbox cloud saves, through the Xbox app on this PC. Your Xbox doesn’t need to be connected to this computer.</p>`;
     if (c.supported === false) return `<div class="card tube green">${head}
-      <div class="note yellow"><b>Xbox saves need Windows and the Xbox app.</b> Open Predatuh’s Leoniduh Edituh on a Windows PC with the Xbox app, signed in to the account you play GTA VI on.</div></div>`;
+      <div class="note yellow"><b>Xbox saves need Windows and the Xbox app.</b> Open Garage Studio on a Windows PC with the Xbox app, signed in to the account you play GTA VI on.</div></div>`;
     if (!xbAck()) return `<div class="card tube green">${head}
       <div class="note yellow small" style="margin-top:4px"><b>Before you start</b><ul style="margin:6px 0 0 18px;padding:0">
         <li>It’s experimental: players use it on Xbox Series X and S, but Microsoft doesn’t offer it to apps like this one, so it may stop working at any time.</li>
@@ -4744,7 +4744,7 @@
     ['Live code', 'The installed app runs its engine and pages straight from the project folder, so a change shows up after a restart (Settings → Restart the app) with no rebuild or reinstall. If the folder’s code won’t start, the app falls back to its built-in copy and says why.'],
     ['Updates from GitHub', 'Checks the app’s own GitHub releases on every start and installs a newer version by itself. GitHub Actions builds and publishes a release when the version goes up.'],
     ['The Garage screen', 'Every car with its photo, plate, tracker and edits at a glance; plates, performance upgrades, tracker removal, body parts and liveries, and adding cars from a searchable list.'],
-    ['Look and name', 'The name Predatuh’s Leoniduh Edituh, the wordmark and app icon, the teal and pink colours, and the six backgrounds (beach, city, keys, mountains, port and neon).'],
+    ['Look and name', 'The name Garage Studio, the wordmark and app icon, the teal and pink colours, and the six backgrounds (beach, city, keys, mountains, port and neon).'],
     ['Squat research', 'Looking into what a save can change about how a truck sits, toward a squatted truck you can drive in the game.'],
     ['Try the other’s clothes', 'Put Lucia’s own pieces on Jason (or his on her) just to see what the game does: they go into the wardrobe and a saved outfit anyway, as an experiment.'],
     ['Suspension setups', 'Lift, slam or lower any car with the mod shops’ own suspension setups, and stack kits for an extra lift, an extra drop or the biggest rims a car allows.'],
@@ -4938,7 +4938,7 @@
       ['showroom', 'Showroom', 'Builds from the Community and your own My Builds, ready to add to your garage.'],
       ['parts', 'Copy parts', 'Put the parts that make one car special (a lift, a blacked-out windshield) onto another car. Experimental.'],
       ['money', 'Money', 'Set your bank account, cash and savings, up to the game’s limits.']];
-    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks. On a Mac: System Settings → Privacy &amp; Security → <b>Local Network</b> → turn on Predatuh’s Leoniduh Edituh, and allow incoming connections if the Mac’s firewall asks.'],
+    const HELP = [['<b>Find my PS5</b> finds nothing', 'Check the PS5 is on and both are on your home network, not a guest Wi-Fi. Type the PS5’s IP and press <b>Use this IP</b>. If Windows Firewall asks, allow the app on private networks. On a Mac: System Settings → Privacy &amp; Security → <b>Local Network</b> → turn on Garage Studio, and allow incoming connections if the Mac’s firewall asks.'],
       ['The PS5 doesn’t list <b>Save Garage Pairing</b>, or shows CE-112025-1', 'Press <b>Start pairing</b> first, then open Data Transfer within 5 minutes. Set your Windows network to Private and turn on Network discovery and File and printer sharing (Settings → Network &amp; internet → Advanced network settings → Advanced sharing settings). On a Mac: allow the app under System Settings → Privacy &amp; Security → Local Network, and if the firewall is on, allow incoming connections for it (System Settings → Network → Firewall → Options). Turn off any VPN. Still stuck: pair over your phone’s hotspot once.'],
       ['Nothing happens after the power button', 'Make sure GTA VI is closed and the PS5 is on its home screen. Press the button once more for one second. Still nothing: press <b>Cancel</b>, restart the PS5 (Control Center → Power → Restart PS5) and download again.'],
       ['GarlicSaves is busy or has a queue', 'Let the app wait its turn. Don’t delete the save on your PS5 while it waits.'],

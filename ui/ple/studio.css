@@ -1,0 +1,13 @@
+/* Garage Studio: restrained workshop interface. */
+:root, html[data-theme] { --night:#101216; --night-2:#171a20; --night-3:#20242b; --night-4:#292e37; --text:#f1f3f5; --text-2:#c2c8d0; --text-3:#929ba8; --cyan:#78aaff; --cyan-core:#c9ddff; --pink:#78aaff; --pink-core:#c9ddff; --purple:#78aaff; --purple-core:#c9ddff; --f-text:"Segoe UI",system-ui,sans-serif; --f-neon:var(--f-text); --f-tube:var(--f-text); --f-script:var(--f-text); }
+.bricks { display:none; }
+.side,.top { background:#171a20; }
+.neon,.neon.soft { text-shadow:none; }
+.tube,.tube.dim { border:1px solid var(--line); box-shadow:none; }
+.flicker,.flicker-b { animation:none; }
+.nav-link { font-size:14px; border:1px solid transparent; border-radius:8px; }
+.nav-link.on { background:#26364e; border-color:#45648e; color:#e2edff; box-shadow:none; text-shadow:none; }
+.nav-link.on .dot,.nav-link .count { box-shadow:none; }
+.studio-brand { gap:8px; font-weight:700; letter-spacing:.08em; color:var(--text); }
+.studio-brand small { font-size:10px; color:var(--text-3); }
+.studio-mark { display:grid; place-items:center; width:44px; height:44px; border:1px solid #78aaff; border-radius:10px; color:#c9ddff; font-size:20px; }

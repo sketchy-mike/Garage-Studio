@@ -34,3 +34,8 @@ jobs:
           name: baseline-selftest
           path: selftest.txt
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Garage-Studio-Windows-test
+          path: build_out/installer/GarageStudio-*-Setup.exe
+          if-no-files-found: error

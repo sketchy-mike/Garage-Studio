@@ -12,6 +12,7 @@
   <link rel="preload" href="ple/fonts/tiltneon.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="ple/neon.css">
   <link rel="stylesheet" href="ple/themes.css">
+  <link rel="stylesheet" href="ple/studio.css">
   <!-- three.js (ui/vendor/three, MIT) for Garage mods' 3D view (ple/modshop.js), loaded when it first opens;
        the server's Content-Security-Policy allows this import map by its hash -->
   <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
@@ -27,11 +28,7 @@
 <body>
   <div class="bricks" aria-hidden="true"></div>
   <aside class="side" id="side">
-    <a class="logo" href="#/home" aria-label="Predatuh’s Leoniduh Edituh, home">
-      <span class="logo-script neon pink flicker">Predatuh’s</span>
-      <span class="logo-block neon cyan">LEONIDUH EDITUH</span>
-      <span class="beta-sign flicker-b" title="Beta: still in testing">BETA</span>
-    </a>
+    <a class="logo studio-brand" href="#/home" aria-label="Garage Studio home"><span class="studio-mark">GS</span><span>GARAGE STUDIO</span><small>VEHICLE EDITOR</small></a>
     <nav class="nav" id="nav" aria-label="Sections"></nav>
     <div class="side-foot">
       <a class="nav-link small" href="#/settings" data-nav="settings"><span class="dot"></span>Settings</a>
@@ -43,7 +40,7 @@
   <div class="main">
     <header class="top" id="top"></header>
     <div class="banner" id="banner" hidden></div>
-    <main id="view" tabindex="-1"><noscript>Predatuh’s Leoniduh Edituh needs JavaScript.</noscript></main>
+    <main id="view" tabindex="-1"><noscript>Garage Studio needs JavaScript.</noscript></main>
   </div>
   <div class="modal" id="modal" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

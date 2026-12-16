@@ -10892,7 +10892,7 @@ class H(BaseHTTPRequestHandler):
         if not self._local_only(token=False) or not secrets.compare_digest(given.encode('utf-8', 'replace'), TOKEN.encode('ascii')):
             return self._send(403, {'error': 'forbidden'})
         self.send_response(303)
-        self.send_header('Location', '/')
+        self.send_header('Location', '/workbench.html' if os.environ.get('GARAGE_STUDIO_WORKBENCH') == '1' else '/')
         self.send_header('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, TOKEN))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', '0')

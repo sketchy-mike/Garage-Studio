@@ -2,6 +2,8 @@
 const out=document.getElementById('results');
 const MAX=128*1024*1024;
 let generation=0;
+let queueBlocked=false;
+function updateDecryptButtons(){for(const b of document.querySelectorAll('[data-decrypt]'))b.disabled=queueBlocked||b.dataset.busy==='1'||b.dataset.valid!=='1';}
 function line(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 async function inspect(file,decoded=false){
  if(file.size>MAX)throw Error('ZIP exceeds 128 MiB limit.');
@@ -57,12 +59,13 @@ document.getElementById('files').addEventListener('change',async e=>{
   try{const {rows,missing,read,hashes}=await inspect(f);if(run!==generation)return;status.textContent=rows.filter(r=>r.story).length+' story save images found. '+rows.filter(r=>r.status==='Verified').length+' files verified against supplied metadata.';
    const list=document.createElement('ul');panel.append(list);for(const r of rows)line(list,'li',r.name+' · '+(r.size/1048576).toFixed(2)+' MiB · '+r.status);
    if(missing.length)line(panel,'p','Missing metadata-listed files: '+missing.join(', '));
-   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}const btn=line(panel,'button','Decrypt selected save');btn.disabled=!rows.some(r=>r.story&&r.status==='Verified');const msg=line(panel,'p','');
+   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}const btn=line(panel,'button','Decrypt selected save');btn.dataset.decrypt='1';btn.dataset.valid=rows.some(r=>r.story&&r.status==='Verified')?'1':'0';updateDecryptButtons();const msg=line(panel,'p','');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function statusRequest(){const res=await fetch('/api/hosted/decrypt',{cache:'no-store',signal:AbortSignal.timeout(25000)});if(!res.ok)throw Error('HTTP '+res.status);return res.json()}
 btn.addEventListener('click',async()=>{
  if(!confirm('Send the selected encrypted save to the private Render server and GarlicSaves for decryption?'))return;
- btn.disabled=true;
+ if(queueBlocked)return;
+ btn.dataset.busy='1';updateDecryptButtons();
  try{
  const before=await statusRequest();
  if(before.status==='running')throw Error('A job is already running. Do not submit another save.');
@@ -81,7 +84,7 @@ btn.addEventListener('click',async()=>{
  throw Error(job.error||job.status)
  }
  throw Error('Monitoring timed out. Check server logs before retrying.');
- }catch(e){msg.textContent='Decryption: '+e.message}finally{btn.disabled=false}
+ }catch(e){msg.textContent='Decryption: '+e.message}finally{btn.dataset.busy='0';updateDecryptButtons()}
 })}
    line(panel,'p','ZIP inspection is local. Decryption requires explicit approval; no save edits are enabled.');
   }catch(err){status.textContent='Cannot inspect ZIP: '+err.message}
@@ -102,3 +105,7 @@ async function auth(post=false){
 authButton.addEventListener('click',()=>{authorizationTab=window.open('about:blank','_blank');if(authorizationTab){authorizationTab.opener=null;authorizationTab.document.title='GarlicSaves authorization';authorizationTab.document.body.textContent='Preparing GarlicSaves authorization. Please wait…';}auth(true)});auth();setInterval(()=>auth(),5000);
 
 document.getElementById('decoded-files').addEventListener('change',async e=>{const out=document.getElementById('decoded-results');out.replaceChildren();const f=e.target.files[0];if(!f)return;const status=line(out,'p','Inspecting decrypted ZIP locally…');try{const {entries}=await inspect(f,true);status.textContent=entries.length+' ZIP entries found. Contents are not yet validated as GTA VI save data.';const list=document.createElement('ul');out.append(list);for(const entry of entries)line(list,'li',entry.name+' · '+entry.size+' bytes');}catch(err){status.textContent='Cannot inspect decrypted ZIP: '+err.message}});
+
+let checkingQueue=false;
+async function checkQueue(){if(checkingQueue||document.hidden)return;checkingQueue=true;const panel=document.getElementById('queue-status');try{const r=await fetch('/api/hosted/stats',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('Unavailable');const a=await r.json();queueBlocked=a.ok&&(a.closed===true||a.cooldown===true||a.workers===0);panel.replaceChildren();line(panel,'strong',!a.ok?'Queue status unavailable':a.workers===0?'No workers online':queueBlocked?'Free queue closed':a.closed===false?'Free queue open':'Queue status unknown');if(a.ok){line(panel,'p','Queued jobs: '+(a.queued??'Unknown')+' · Workers online: '+(a.workers??'Unknown'));if(a.freeQueued!=null)line(panel,'p','Free jobs waiting: '+a.freeQueued);if(queueBlocked&&a.reopenIn!=null)line(panel,'p','Estimated reopening: '+Math.max(0,a.reopenIn-(a.age||0))+' seconds from now');line(panel,'small','Last checked: '+new Date(Date.now()-(a.age||0)*1000).toLocaleTimeString());}}catch(e){queueBlocked=false;panel.textContent='Queue status unavailable. Check the official stats page.'}finally{checkingQueue=false;updateDecryptButtons()}}
+checkQueue();setInterval(checkQueue,60000);document.addEventListener('visibilitychange',checkQueue);

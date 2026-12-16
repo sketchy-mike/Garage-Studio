@@ -23,6 +23,9 @@ root = Path(__file__).resolve().parent.parent / "ui"
 
 sys.path.insert(0, str(root.parent / "engine"))
 import garlic
+import garlicstats
+
+public_stats = garlicstats.Stats(garlic.Garlic())
 
 lock = threading.Lock()
 state = {"status": "idle"}
@@ -131,7 +134,7 @@ class Preview(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return False
-        if path.startswith("/api/") and path not in ("/api/hosted/auth", "/api/hosted/decrypt"):
+        if path.startswith("/api/") and path not in ("/api/hosted/auth", "/api/hosted/decrypt", "/api/hosted/stats"):
             self.send_error(503, "Save engine unavailable in hosted UI preview")
             return False
         return True
@@ -150,6 +153,9 @@ class Preview(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.allowed():
+            if urlsplit(self.path).path == '/api/hosted/stats':
+                self.reply(public_stats.get())
+                return
             if urlsplit(self.path).path == '/api/hosted/decrypt':
                 with lock:
                     value = dict(job, boot=boot_id, id=job_id)
@@ -182,7 +188,11 @@ class Preview(SimpleHTTPRequestHandler):
             if self.headers.get('Origin') != origin or self.headers.get('X-Garage-Studio') != '1' or not re.fullmatch(r'sdimg_SAVEDATASARC[0-9]{4}', name) or not re.fullmatch(r'[0-9a-f]{32}', request_id) or not re.fullmatch(r'[0-9a-f]{64}', digest) or self.headers.get('Content-Length') != '8388608' or self.headers.get('Transfer-Encoding'):
                 self.send_error(400)
                 return
+            stats = public_stats.get()
             with lock:
+                if stats.get('ok') and (stats.get('closed') is True or stats.get('cooldown') is True or stats.get('workers') == 0):
+                    self.reply({'error':'GarlicSaves free queue is closed or workers unavailable'}, 409)
+                    return
                 if credentials is None or job['status'] == 'running' or time.monotonic()-last_job < 30 or time.time() < job.get('retryAt', 0):
                     self.reply({'error':'Connect GarlicSaves or wait for current job'}, 409)
                     return

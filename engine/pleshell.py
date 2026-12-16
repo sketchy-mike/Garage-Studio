@@ -241,7 +241,7 @@ def main():
         _message(name, '%s is already open.' % name)
         return
     port, token = _free_port(), secrets.token_urlsafe(32)
-    os.environ.update({'SAVEGARAGE_DESKTOP': '1', 'SAVEGARAGE_NO_BROWSER': '1', 'SAVEGARAGE_PORT': str(port),
+    os.environ.update({'GARAGE_STUDIO_WORKBENCH': '1', 'SAVEGARAGE_DESKTOP': '1', 'SAVEGARAGE_NO_BROWSER': '1', 'SAVEGARAGE_PORT': str(port),
                        'SAVEGARAGE_TOKEN': token, 'SAVEGARAGE_SHELL': '%s/%s' % (sys.platform, info.get('version', ''))})
     try:
         import app                                              # reads the settings above at import

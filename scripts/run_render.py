@@ -156,13 +156,13 @@ class Preview(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.allowed():
             if urlsplit(self.path).path == '/api/hosted/assets-check':
-                # Headers only: no asset download, credentials, proxying or retries.
-                req = urllib.request.Request('https://savegarage.dev/assets3d/manifest.json', method='HEAD', headers={'Origin': 'https://' + os.environ.get('RENDER_EXTERNAL_HOSTNAME', '')})
+                # Standard GET diagnostic: inspect headers and close without consuming the body.
+                req = urllib.request.Request('https://savegarage.dev/assets3d/manifest.json', method='GET', headers={'Origin': 'https://' + os.environ.get('RENDER_EXTERNAL_HOSTNAME', '')})
                 try:
                     with urllib.request.urlopen(req, timeout=12) as response:
-                        self.reply({'status': response.status, 'length': response.headers.get('Content-Length'), 'encoding': response.headers.get('Content-Encoding'), 'cors': response.headers.get('Access-Control-Allow-Origin')})
+                        self.reply({'method': 'GET', 'status': response.status, 'length': response.headers.get('Content-Length'), 'encoding': response.headers.get('Content-Encoding'), 'cors': response.headers.get('Access-Control-Allow-Origin')})
                 except urllib.error.HTTPError as exc:
-                    self.reply({'status': exc.code, 'cors': exc.headers.get('Access-Control-Allow-Origin')})
+                    self.reply({'method': 'GET', 'status': exc.code, 'cors': exc.headers.get('Access-Control-Allow-Origin'), 'server': exc.headers.get('Server'), 'mitigated': exc.headers.get('cf-mitigated')})
                 except (OSError, urllib.error.URLError) as exc:
                     self.reply({'error': type(exc).__name__})
                 return

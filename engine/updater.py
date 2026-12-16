@@ -129,10 +129,10 @@ def data_dir(root, desktop, platform=None):
     if not desktop:
         return Path(root) / 'data'
     if platform == 'macos':
-        return Path.home() / 'Library' / 'Application Support' / 'PredatuhLeoniduhEdituh'
+        return Path.home() / 'Library' / 'Application Support' / 'GarageStudio'
     if platform == 'windows':
-        return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'PredatuhLeoniduhEdituh'
-    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'PredatuhLeoniduhEdituh'
+        return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'GarageStudio'
+    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'GarageStudio'
 
 
 def in_git(path):
@@ -967,6 +967,7 @@ class Updater:
                 'cut': bool(rel.get('cut')), 'url': notes_url(rel['version'])}
 
     def ready(self):
+        return False
         """Whether a staged update is there for the next start to install: with automatic updates on (and not a
         skipped version), or the version the user chose."""
         if self.layout.mode != 'install':
@@ -1022,6 +1023,7 @@ class Updater:
                 self.st.update(status='available', progress=None, error=None, phase=None)
 
     def install_now(self):
+        return 'not_installable'
         """The user chose to install the latest version now (the prompt's Update and restart): download it if it isn't
         staged yet, with every check a download always has. Returns None, or why not: 'not_installable' (this copy
         can't install it: the page offers the release page) or 'no_update' (no newer version known)."""
@@ -1044,6 +1046,7 @@ class Updater:
         return None
 
     def check_now(self):
+        return
         with self.lock:
             if self.st['status'] in ('checking', 'downloading') or time.monotonic() - self.last < MANUAL_GAP and self.st['checked']:
                 return
@@ -1053,6 +1056,7 @@ class Updater:
         self.wake.set()
 
     def start(self):
+        return
         if self.thread is None:
             self.thread = threading.Thread(target=self._loop, name='update-check', daemon=True)
             self.thread.start()

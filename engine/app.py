@@ -42,13 +42,13 @@ elif os.name == 'nt':
     APP_SUPPORT = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-DATA = APP_SUPPORT / 'PredatuhLeoniduhEdituh' if DESKTOP else ROOT / 'data'
+DATA = APP_SUPPORT / 'GarageStudio' if DESKTOP else ROOT / 'data'
 # DEV COPY (Predatuh, Dec 13): the project folder run from source in its own window (scripts\run_dev_copy.bat writes
-# dev-copy.json into it) keeps its own data folder, PredatuhLeoniduhEdituh-Dev, so a copy installed from GitHub on the
+# dev-copy.json into it) keeps its own data folder, GarageStudio-Dev, so a copy installed from GitHub on the
 # same PC starts fresh and works the way everyone else's does. Never an installed copy (FROZEN), even on live code.
 DEV_COPY = not FROZEN and (ROOT / 'dev-copy.json').is_file()
 if DEV_COPY and DESKTOP:
-    DATA = APP_SUPPORT / 'PredatuhLeoniduhEdituh-Dev'
+    DATA = APP_SUPPORT / 'GarageStudio-Dev'
 # A host that keeps its data elsewhere names the folder itself (Save Garage for Android and for iPhone: the app's own
 # storage). The mobile settings below all do nothing unless they are set; a computer sets none of them.
 if os.environ.get('SAVEGARAGE_DATA'):

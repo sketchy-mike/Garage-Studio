@@ -1,5 +1,5 @@
-; Predatuh's Leoniduh Edituh installer (Inno Setup 6). Built by scripts\build_windows.bat and by GitHub Actions:
-;   ISCC /DAppVersion=1.0.0 /DSourceDir=<build_out\dist\PredatuhLeoniduhEdituh> /DOutDir=<folder> installer\ple.iss
+; Garage Studio installer (Inno Setup 6). Built by scripts\build_windows.bat and by GitHub Actions:
+;   ISCC /DAppVersion=1.0.0 /DSourceDir=<build_out\dist\GarageStudio> /DOutDir=<folder> installer\ple.iss
 ; Installs for the current user only (no admin prompt), into %LOCALAPPDATA%\Programs, so the app can update itself
 ; silently: the updater runs this setup with /VERYSILENT and it closes the app, replaces it and starts it again.
 
@@ -7,27 +7,27 @@
   #define AppVersion "1.0.0"
 #endif
 #ifndef SourceDir
-  #define SourceDir "..\build_out\dist\PredatuhLeoniduhEdituh"
+  #define SourceDir "..\build_out\dist\GarageStudio"
 #endif
 #ifndef OutDir
   #define OutDir "..\build_out\installer"
 #endif
 #define AppName "Predatuh's Leoniduh Edituh"
-#define AppExe "PredatuhLeoniduhEdituh.exe"
+#define AppExe "GarageStudio.exe"
 
 [Setup]
-AppId={{8E3C5B71-4A2D-4F6B-9C1E-7D0A52B6E4F3}
+AppId={{D6C8A0F2-4E31-47B9-A165-85C1B7F42E90}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Predatuh
-DefaultDirName={localappdata}\Programs\PredatuhLeoniduhEdituh
+AppPublisher=Garage Studio
+DefaultDirName={localappdata}\Programs\GarageStudio
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutDir}
-OutputBaseFilename=PredatuhLeoniduhEdituh-{#AppVersion}-Setup
+OutputBaseFilename=GarageStudio-{#AppVersion}-Setup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}

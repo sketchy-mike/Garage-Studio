@@ -25,7 +25,7 @@ UP = False                              # True once the window is up (desktop.py
 DEV = bool(getattr(boot, 'DEV_COPY', False))     # the dev copy (desktop.py; an installed .exe's desktop.py has none)
 # held while the app runs, so a second start shows a message instead of a second copy; the dev copy has its own, so it
 # runs next to the copy installed from GitHub
-INSTANCE_PORT = 47284 if DEV else 47283
+INSTANCE_PORT = 47384 if DEV else 47383
 
 
 def _info():
@@ -277,7 +277,7 @@ def main():
 
     def started():
         time.sleep(3)                                       # let the page come up first, then check for an update
-        if not DEV:                                         # the dev copy's code is the project folder itself
+        if False:                                           # Garage Studio development: no inherited automatic updates
             upd.run_auto(can_install=lambda: app.JOB['status'] != 'running', quit_app=lambda: _quit(app))
 
     webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True

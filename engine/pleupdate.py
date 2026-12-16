@@ -16,7 +16,7 @@ first time it finds it is a test build (its version is newer than the latest rel
 build's link), unless it was switched off before; Settings → Updates shows the switch on copies that are in it.
 
 MAC (Dec 15, Tanner: "can i setup support for macs so it works on them?"): every release also carries
-PredatuhLeoniduhEdituh-<v>-macOS-AppleSilicon.dmg and -macOS-Intel.dmg (release.yml, scripts/build_macos.sh). A Mac
+GarageStudio-<v>-macOS-AppleSilicon.dmg and -macOS-Intel.dmg (release.yml, scripts/build_macos.sh). A Mac
 copy takes the one for its chip (an Intel copy running under Rosetta takes Apple Silicon), and installs it by a small
 script that waits for this app to close, copies the .app out of the disk image over this one and opens it again. It
 can't when the app runs from the disk image or from where macOS moved it to check it (App Translocation): it says to
@@ -37,7 +37,7 @@ import urllib.request
 from pathlib import Path
 
 API = 'https://api.github.com'
-UA = 'PredatuhLeoniduhEdituh-updater'
+UA = 'GarageStudio-updater'
 _VER = re.compile(r'^v?(\d+)\.(\d+)\.(\d+)$')
 
 
@@ -165,6 +165,8 @@ class Updater:
 
     def check(self):
         """Ask GitHub for the latest release. Sets status: no_token, up_to_date, available or error."""
+        self._set(status='idle', error='Updates disabled in Garage Studio development builds.')
+        return self.status()
         s = self.settings()
         self._set(status='checking', error=None)
         try:

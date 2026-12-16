@@ -1,14 +1,14 @@
 """Predatuh Leoniduh Edituh's desktop app: start-up code built into the .exe.
 
-    PredatuhLeoniduhEdituh.exe              the app
-    PredatuhLeoniduhEdituh.exe --mod <m>    a helper module, as engine/main.py runs them (the engine starts its
+    GarageStudio.exe              the app
+    GarageStudio.exe --mod <m>    a helper module, as engine/main.py runs them (the engine starts its
                                             transfer and worker helpers this way: a packaged build has no python.exe)
 
 Live code. A build made on this computer remembers the project folder it was built from (ple-build.json, written by
 scripts/build_windows.bat). When that folder is still there, the app runs the engine, the page and engine/pleshell.py
 (the window, the updater) from it rather than from the copies inside the .exe, so a change to the project's files
 shows up the next time the app starts (or with Settings > Restart) with no rebuild or reinstall. Settings can switch
-it off or point it at another folder (%LOCALAPPDATA%/PredatuhLeoniduhEdituh/code.json). If the folder's code fails to
+it off or point it at another folder (%LOCALAPPDATA%/GarageStudio/code.json). If the folder's code fails to
 start, the app starts with its built-in code instead and says why.
 
 Only this file stays fixed in the .exe: a change to it, to the build script, or to the Python packages the app needs
@@ -39,7 +39,7 @@ def _data_dir():                                             # the same folder a
         base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
     else:
         base = os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share')
-    return os.path.join(base, 'PredatuhLeoniduhEdituh-Dev' if DEV_COPY else 'PredatuhLeoniduhEdituh')
+    return os.path.join(base, 'GarageStudio-Dev' if DEV_COPY else 'GarageStudio')
 
 
 CODE_FILE = os.path.join(_data_dir(), 'code.json')

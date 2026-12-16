@@ -1,7 +1,7 @@
 @echo off
 rem Builds Predatuh Leoniduh Edituh for Windows:
-rem   build_out\dist\PredatuhLeoniduhEdituh\PredatuhLeoniduhEdituh.exe        the app (a folder; runs as it is)
-rem   build_out\installer\PredatuhLeoniduhEdituh-<version>-Setup.exe          the installer (needs Inno Setup 6)
+rem   build_out\dist\GarageStudio\GarageStudio.exe        the app (a folder; runs as it is)
+rem   build_out\installer\GarageStudio-<version>-Setup.exe          the installer (needs Inno Setup 6)
 rem Needs Python 3.10+ (python.org recommended; Anaconda works too). The rest goes into .venv on the first run.
 rem GitHub Actions runs this too, with CI=true: no pauses, and any failure fails the build.
 setlocal EnableDelayedExpansion
@@ -49,7 +49,7 @@ rem Data files the engine reads next to its own modules (engine\bodysliders.json
 rem folder, so each goes beside the modules ("."), or the downloaded copy quietly loses what it's for (Dec 13).
 for %%F in ("%ROOT%\engine\*.json") do set EXTRA=!EXTRA! --add-data "%%~F;."
 echo Building the app...
-.venv\Scripts\python -m PyInstaller "%ROOT%\engine\desktop.py" --name PredatuhLeoniduhEdituh --noconsole --onedir --noconfirm --clean ^
+.venv\Scripts\python -m PyInstaller "%ROOT%\engine\desktop.py" --name GarageStudio --noconsole --onedir --noconfirm --clean ^
   --icon "%ROOT%\assets\icon.ico" ^
   --distpath "%ROOT%\build_out\dist" --workpath "%ROOT%\build_out\work" --specpath "%ROOT%\build_out" ^
   --paths "%ROOT%\engine" ^
@@ -64,7 +64,7 @@ echo Building the app...
   --hidden-import xbox_cloud.controller --hidden-import xbox_cloud.native_bridge --hidden-import xbox_cloud.storage --hidden-import xbox_cloud.transport ^
   --collect-all cryptography --collect-all psutil --collect-all webview --collect-all clr_loader --collect-all pythonnet --hidden-import clr !EXTRA!
 if errorlevel 1 (echo. & echo The build failed. Scroll up for the first error. & %PAUSE% & exit /b 1)
-set "APPDIR=%ROOT%\build_out\dist\PredatuhLeoniduhEdituh"
+set "APPDIR=%ROOT%\build_out\dist\GarageStudio"
 if exist "%APPDIR%\_internal\_sqlite3.pyd" if not exist "%APPDIR%\_internal\sqlite3.dll" (
   echo WARNING: sqlite3.dll is not in the build, so the app will fail to start.
 )
@@ -89,7 +89,7 @@ if errorlevel 1 (echo The installer build failed. & %PAUSE% & exit /b 1)
 
 echo.
 echo Done:
-echo   Installer: %ROOT%\build_out\installer\PredatuhLeoniduhEdituh-%APPVER%-Setup.exe
+echo   Installer: %ROOT%\build_out\installer\GarageStudio-%APPVER%-Setup.exe
 echo   App folder (runs without installing): %APPDIR%
 if /i not "%CI%"=="true" explorer "%ROOT%\build_out\installer"
 %PAUSE%

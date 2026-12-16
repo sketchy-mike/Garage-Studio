@@ -39,11 +39,16 @@ def decrypt_save(data, name, creds):
             path.write_bytes(data)
             del data
             client = garlic.Garlic(key=creds['worker_key'], install_id=creds.get('installation_id'))
+            client.queue_wait = 300
             top = Path(client.decrypt(str(path), str(Path(tmp) / 'decoded')))
             files = [p for p in top.rglob('*') if p.is_file()] if top.is_dir() else [top]
             result = [{'name': p.name, 'size': p.stat().st_size} for p in files[:100]]
         with lock:
             job = {'status': 'done', 'files': result}
+    except garlic.RateLimited as exc:
+        with lock:
+            wait = max(60, int(exc.retry_after or 60))
+            job = {'status': 'error', 'error': f'GarlicSaves rate limit. Wait at least {wait} seconds before retrying.', 'retryAt': time.time() + wait}
     except Exception as exc:
         with lock:
             job = {'status': 'error', 'error': type(exc).__name__}
@@ -144,7 +149,7 @@ class Preview(SimpleHTTPRequestHandler):
                 self.send_error(400)
                 return
             with lock:
-                if credentials is None or job['status'] == 'running' or time.monotonic()-last_job < 30:
+                if credentials is None or job['status'] == 'running' or time.monotonic()-last_job < 30 or time.time() < job.get('retryAt', 0):
                     self.reply({'error':'Connect GarlicSaves or wait for current job'}, 409)
                     return
                 creds = dict(credentials)

@@ -1,1 +1,63 @@
-document.getElementById('files').addEventListener('change',e=>{const out=document.getElementById('results');out.replaceChildren();const list=document.createElement('ul');for(const f of e.target.files){const li=document.createElement('li');li.textContent=f.name+' — '+(f.size/1048576).toFixed(2)+' MiB';list.append(li)}out.append(list);const p=document.createElement('p');p.textContent='Selected locally. Save format validation and editing are not enabled yet.';out.append(p)});
+'use strict';
+const out=document.getElementById('results');
+const MAX=128*1024*1024;
+let generation=0;
+function line(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+async function inspect(file){
+ if(file.size>MAX)throw Error('ZIP exceeds 128 MiB limit.');
+ const b=new Uint8Array(await file.arrayBuffer()), d=new DataView(b.buffer);
+ const u16=p=>d.getUint16(p,true),u32=p=>d.getUint32(p,true);
+ let e=b.length-22;
+ while(e>=Math.max(0,b.length-65557)&&!(u32(e)===0x06054b50&&e+22+u16(e+20)===b.length))e--;
+ if(e<0||e<Math.max(0,b.length-65557))throw Error('Invalid ZIP directory.');
+ const count=u16(e+10);let p=u32(e+16),total=0;
+ if(u16(e+4)||u16(e+6)||u16(e+8)!==count||count>64||p+u32(e+12)>e)throw Error('Unsupported ZIP layout.');
+ const entries=new Map(), decoder=new TextDecoder();
+ for(let i=0;i<count;i++){
+  if(p+46>e||u32(p)!==0x02014b50)throw Error('Invalid ZIP entry.');
+  const flags=u16(p+8),method=u16(p+10),compressed=u32(p+20),size=u32(p+24),n=u16(p+28),x=u16(p+30),c=u16(p+32),offset=u32(p+42);
+  if(p+46+n+x+c>e)throw Error('Truncated ZIP directory.');
+  const name=decoder.decode(b.subarray(p+46,p+46+n));p+=46+n+x+c;
+  if(!/^[A-Za-z0-9_.() -]+$/.test(name)||name==='.'||name==='..'||entries.has(name)||flags&1||![0,8].includes(method))throw Error('Unsupported or duplicate ZIP entry.');
+  total+=size;if(total>MAX||offset+30>e||u32(offset)!==0x04034b50)throw Error('Invalid or oversized ZIP.');
+  const start=offset+30+u16(offset+26)+u16(offset+28);
+  if(start+compressed>e)throw Error('Truncated ZIP data.');
+  entries.set(name,{start,compressed,size,method});
+ }
+ async function read(name){
+  const a=entries.get(name);if(!a)throw Error('Missing '+name);
+  const raw=b.subarray(a.start,a.start+a.compressed);
+  if(a.method===0){if(raw.length!==a.size)throw Error('Size mismatch');return raw}
+  const reader=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const result=new Uint8Array(a.size);let pos=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;if(pos+value.length>a.size)throw Error('Inflated size exceeds declared size');result.set(value,pos);pos+=value.length}}finally{await reader.cancel()}
+  if(pos!==a.size)throw Error('Inflated size mismatch');return result;
+ }
+ const metadata=async n=>{if(!entries.has(n))return {};if(entries.get(n).size>65536)throw Error('Metadata too large');const v=JSON.parse(decoder.decode(await read(n)));if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid metadata');return v};
+ const hashes=await metadata('hashes.json'),sizes=await metadata('sizes.json');
+ const rows=[];
+ for(const [name,a] of entries){
+  if(!name.startsWith('sdimg_'))continue;
+  const expected=Object.hasOwn(hashes,name)?hashes[name]:null;
+  const sizeOK=!Object.hasOwn(sizes,name)||sizes[name]===a.size;
+  let status='No SHA-256 metadata';
+  if(expected!==null){const digest=await crypto.subtle.digest('SHA-256',await read(name));const actual=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');status=actual===expected&&sizeOK?'Verified':'Integrity mismatch'}
+  else if(!sizeOK)status='Size mismatch';
+  rows.push({name,size:a.size,status,story:/^sdimg_SAVEDATASARC\d{4}$/.test(name)});
+ }
+ return {rows,missing:[...new Set([...Object.keys(hashes),...Object.keys(sizes)])].filter(n=>!entries.has(n))};
+}
+document.getElementById('files').addEventListener('change',async e=>{
+ const run=++generation,files=Array.from(e.target.files);out.replaceChildren();
+ for(const f of files){
+  const panel=document.createElement('div');out.append(panel);line(panel,'h3',f.name);
+  if(!/\.zip$/i.test(f.name)){line(panel,'p',(f.size/1048576).toFixed(2)+' MiB — selected only');continue}
+  const status=line(panel,'p','Inspecting ZIP and checking hashes…');
+  try{const {rows,missing}=await inspect(f);if(run!==generation)return;status.textContent=rows.filter(r=>r.story).length+' story save images found. '+rows.filter(r=>r.status==='Verified').length+' files verified against supplied metadata.';
+   const list=document.createElement('ul');panel.append(list);for(const r of rows)line(list,'li',r.name+' · '+(r.size/1048576).toFixed(2)+' MiB · '+r.status);
+   if(missing.length)line(panel,'p','Missing metadata-listed files: '+missing.join(', '));
+   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}}
+   line(panel,'p','Inspection only. No files uploaded, decrypted or edited.');
+  }catch(err){status.textContent='Cannot inspect ZIP: '+err.message}
+ }
+});

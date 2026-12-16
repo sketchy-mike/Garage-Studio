@@ -38,10 +38,10 @@ async function draw(id){
     if(!viewer){viewer=new Mod3D($('preview-canvas'));viewer.setSpin(false)}
     const swaps={},missing=[];
     for(const [slot,part] of Object.entries(state.parts||{})){
-      const hash=cat.slots[slot]?slot:cat.slotByName[slot]?.hash||vehicle.mods[part]?.slot;
+      const hash=/^[0-9a-f]{8}$/.test(slot)?slot:cat.slotByName[slot]?.hash||vehicle.mods[part]?.slot;
       const name=cat.names[hash]||slot;
       const matches=(cat.byPart[part]||[]).filter(x=>x.slot===hash&&x.pieces);
-      if(hash&&matches.some(x=>x.model===state.model||shared.test(name)))swaps[hash]=part;
+      if(hash&&(vehicle.mods[part]?.slot===hash&&(vehicle.mods[part].pieces.length||vehicle.decals[part])||matches.some(x=>x.model===state.model||shared.test(name))))swaps[hash]=part;
       else missing.push(part);
     }
     const fit={};

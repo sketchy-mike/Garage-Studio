@@ -91,7 +91,37 @@ def _wait_up(port, token, timeout=30):
     return False
 
 
+_diag_lock = threading.Lock()
+
 class Api:
+    def studio_diagnostic(self, event):
+        """Local diagnostic only; never record asset URLs, tokens or save data."""
+        try:
+            import psutil
+            from pathlib import Path
+            path = Path(os.environ.get('LOCALAPPDATA', os.path.expanduser('~'))) / 'GarageStudio' / 'diagnostics.jsonl'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            proc = psutil.Process()
+            processes = [proc] + proc.children(recursive=True)
+            samples = []
+            for p in processes:
+                try:
+                    samples.append({'pid': p.pid, 'name': p.name(), 'rss': p.memory_info().rss})
+                except psutil.Error:
+                    pass
+            allowed = ('stage', 'model', 'parts', 'geometries', 'textures', 'programs', 'heap', 'message')
+            clean = {k: event[k] for k in allowed if k in event}
+            with _diag_lock:
+                if path.exists() and path.stat().st_size > 10 * 1024 * 1024:
+                    os.replace(path, path.with_suffix('.previous.jsonl'))
+                with path.open('a', encoding='utf-8') as f:
+                    f.write(json.dumps({'time': time.time(), 'event': clean, 'processes': samples}) + '\n')
+                    f.flush()
+                    os.fsync(f.fileno())
+            return True
+        except Exception:
+            return False
+
     """What the page can ask the app itself (window.pywebview.api): the updater, links, quitting."""
 
     def __init__(self, updater, app_mod):

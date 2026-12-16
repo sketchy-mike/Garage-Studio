@@ -1,12 +1,100 @@
 // Garage Studio adapter for the inherited GPLv3 Save Garage / Leoniduh Edituh renderer.
-import {catalogue,Mod3D} from './ple/modshop.js';
-let viewer,cat,lastModel='',timer,serial=0,latest,base='';
+import {catalogue,Mod3D,resetCatalogue} from './ple/modshop.js';
+import {closestConfig} from './garage3d.js';
+import {Vector3} from 'three';
+let viewer,cat,lastModel='',timer,serial=0,latest,base='',local=null,queue=Promise.resolve(),urls=[];
 const $=id=>document.getElementById(id);
-function camera(mode){if(!viewer||!lastModel)return;const v=viewer.view;if(!v.home)return;const t=v.home.target.clone(),d=v.home.position.distanceTo(t);const dirs={overview:[-.62,.28,-1],front:[0,.15,-1],rear:[0,.15,1],side:[1,.08,0],wheel:[1,.05,-.12],interior:[1,.65,-.4],top:[0,1,.01]};const dir=dirs[mode]||dirs.overview;v.setSpin(false,true);if(mode==='wheel'){t.y-=d*.09;t.z-=d*.16}v.controls.target.copy(t);v.camera.position.copy(t).addScaledVector(v.view.clone().set(...dir).normalize(),d*(mode==='wheel'?.42:mode==='interior'?.65:1));v.controls.update();v.render()}
-async function draw(){const state=latest;if(!state?.model||!base)return;const id=++serial;try{ $('preview-status').textContent='Loading vehicle…';cat=await catalogue(async()=>({assets:{base}}));if(id!==serial)return;if(!cat.garage[state.model])throw Error('No 3D model available for this vehicle');if(!viewer){viewer=new Mod3D($('preview-canvas'));viewer.setSpin(false)}const swaps={},missing=[];for(const [slot,part] of Object.entries(state.parts)){if(/^[0-9a-f]{8}$/.test(slot)&&cat.byPart[part]?.some(x=>x.pieces))swaps[slot]=part;else missing.push(part)}const fit={};for(const [ax,k] of [['front','f'],['rear','r']]){const n=(f,d=0)=>state.tune[f+'_'+ax]??d;fit[k]={ride:n('height'),camber:n('camber'),spacing:n('spacing'),rimSteps:n('rim',7)-7,grow:1+.04*n('wheel')}}const changed=lastModel!==state.model;const a=await viewer.show({model:state.model,words:[]},swaps,{fit,keepView:!changed,onProgress:(got,total)=>{if(id===serial)$('preview-status').textContent='Loading '+got+' / '+total}});if(id!==serial)return;lastModel=state.model;viewer.setSpin(false);if(changed||state.focus)camera(state.camera);$('preview-status').textContent=(missing.length+(a.missing?.length||0))?'Some selections have no preview geometry. Width, kits, colors and performance are not fully visualized.':'Preview loaded. Width, kits, colors and performance are not fully visualized.'}catch(e){if(id===serial&&e.name!=='AbortError'){$('preview-status').textContent='3D unavailable: '+e.message+' — check the authorized asset address.';lastModel=''}}}
-window.addEventListener('garage-preview',e=>{latest=e.detail;clearTimeout(timer);timer=setTimeout(draw,350)});
-$('preview-connect').onclick=()=>{try{const u=new URL($('preview-base').value.trim());if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Use an authorized HTTPS asset folder');if(!u.pathname.endsWith('/'))u.pathname+='/';if(base&&base!==u.href){location.reload();return}base=u.href;sessionStorage.setItem('garage-preview-base',base);draw()}catch(e){$('preview-status').textContent=e.message}};
-$('preview-camera').onchange=e=>camera(e.target.value);$('preview-in').onclick=()=>viewer?.zoom(.8);$('preview-out').onclick=()=>viewer?.zoom(1.25);$('preview-reset').onclick=()=>viewer?.reset();
-try{const saved=sessionStorage.getItem('garage-preview-base');if(saved){$('preview-base').value=saved;base=saved;draw()}}catch{}
-
+const status=t=>$('preview-status').textContent=t;
+const stock=fetch('/studio/stock-words.json').then(r=>r.ok?r.json():{}).then(j=>j.models||{}).catch(()=>({}));
+const shared=/^(rims(?:_front|_rear)?|tyres(?:_rear)?)$/;
+function camera(mode){
+  if(!viewer||!lastModel)return;
+  const v=viewer.view;if(!v.home)return;
+  const t=v.home.target.clone(),d=v.home.position.distanceTo(t);
+  const dirs={overview:[-.62,.28,-1],front:[0,.15,-1],rear:[0,.15,1],side:[1,.08,0],wheel:[1,.05,-.12],interior:[1,.65,-.4],top:[0,1,.01]};
+  v.setSpin(false,true);
+  if(mode==='wheel'){t.y-=d*.09;t.z-=d*.16}
+  v.controls.target.copy(t);
+  v.camera.position.copy(t).addScaledVector(new Vector3(...(dirs[mode]||dirs.overview)).normalize(),d*(mode==='wheel'?.42:mode==='interior'?.65:1));
+  v.controls.update();v.render();
+}
+function clear(){viewer?.dispose();viewer=null;lastModel='';$('preview-canvas').replaceChildren()}
+function schedule(delay=0){
+  const id=++serial;clearTimeout(timer);viewer?.ctl?.abort();
+  timer=setTimeout(()=>{queue=queue.catch(()=>{}).then(()=>draw(id))},delay);
+}
+async function draw(id){
+  if(id!==serial)return;
+  const state=latest;
+  if(!state?.model){clear();status('Select a vehicle.');return}
+  if(!base){status('Import a local asset folder or connect an authorized library.');return}
+  try{
+    status('Loading vehicle…');
+    cat=await catalogue(async()=>({assets:{base}}),local);
+    const native=await stock;
+    if(id!==serial)return;
+    const vehicle=cat.garage[state.model];
+    if(!vehicle)throw Error('No 3D model available for this vehicle');
+    if(!viewer){viewer=new Mod3D($('preview-canvas'));viewer.setSpin(false)}
+    const swaps={},missing=[];
+    for(const [slot,part] of Object.entries(state.parts||{})){
+      const hash=cat.slots[slot]?slot:cat.slotByName[slot]?.hash||vehicle.mods[part]?.slot;
+      const name=cat.names[hash]||slot;
+      const matches=(cat.byPart[part]||[]).filter(x=>x.slot===hash&&x.pieces);
+      if(hash&&matches.some(x=>x.model===state.model||shared.test(name)))swaps[hash]=part;
+      else missing.push(part);
+    }
+    const fit={};
+    for(const [ax,k] of [['front','f'],['rear','r']]){
+      const n=(f,d=0)=>Number(state.tune?.[f+'_'+ax]??d);
+      fit[k]={ride:n('height'),camber:n('camber'),spacing:n('spacing'),rimSteps:n('rim',7)-7,grow:1+.04*n('wheel')};
+    }
+    const words=native[state.model]||[];
+    const cfg=words.length?closestConfig(vehicle,words):Object.keys(vehicle.configs).find(k=>!vehicle.configs[k].emergency);
+    const changed=lastModel!==state.model;
+    const a=await viewer.show({model:state.model,words:[],config:cfg},swaps,{fit,keepView:!changed,onProgress:(got,total)=>{if(id===serial)status('Loading '+got+' / '+total)}});
+    if(id!==serial)return;
+    lastModel=state.model;viewer.setSpin(false);
+    if(changed||state.focus){$('preview-camera').value=state.camera||'overview';camera($('preview-camera').value)}
+    status((missing.length+(a.missing?.length||0))+' selections without preview geometry. '+(words.length?'Native stock matched. ':'Default manifest configuration. ')+'Width, kits, finishes and performance may not be visualized.');
+  }catch(e){if(id===serial&&e.name!=='AbortError'){clear();status('3D unavailable: '+e.message)}}
+}
+async function source(next,files=null){
+  ++serial;clearTimeout(timer);viewer?.ctl?.abort();
+  await queue.catch(()=>{});
+  clear();resetCatalogue();cat=null;
+  for(const u of urls)URL.revokeObjectURL(u);urls=[];
+  base=next;local=files;schedule();
+}
+window.addEventListener('garage-preview',e=>{latest=e.detail;schedule(200)});
+$('preview-connect').onclick=async()=>{
+  try{
+    const u=new URL($('preview-base').value.trim());
+    if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Use an authorized HTTPS asset folder');
+    if(!u.pathname.endsWith('/'))u.pathname+='/';
+    try{sessionStorage.setItem('garage-preview-base',u.href)}catch{}
+    await source(u.href);
+  }catch(e){status(e.message)}
+};
+$('preview-folder').onchange=async e=>{
+  try{
+    const files=[...e.target.files],manifest=files.find(f=>f.name==='manifest.json'&&f.webkitRelativePath.split('/').length===2);
+    if(!manifest)throw Error('Choose the asset root folder containing manifest.json');
+    const j=JSON.parse(await manifest.text());
+    if(!String(j.format||'').startsWith('save-garage-web3d/'))throw Error('Unsupported manifest format');
+    const map=new Map(files.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
+    const objects=new Map();
+    const resolve=path=>{
+      if(!objects.has(path)){const u=URL.createObjectURL(map.get(path)||new Blob([]));objects.set(path,u);urls.push(u)}
+      return objects.get(path);
+    };
+    try{sessionStorage.removeItem('garage-preview-base')}catch{}
+    await source(new URL('/__garage_local_assets__/',location.href).href,{manifest:j,resolve});
+  }catch(e){status(e.message)}
+};
+$('preview-camera').onchange=e=>camera(e.target.value);
+$('preview-in').onclick=()=>viewer?.zoom(.8);
+$('preview-out').onclick=()=>viewer?.zoom(1.25);
+$('preview-reset').onclick=()=>viewer?.reset();
+try{const saved=sessionStorage.getItem('garage-preview-base');if(saved){$('preview-base').value=saved;base=saved}}catch{}
 window.dispatchEvent(new Event('garage-preview-ready'));

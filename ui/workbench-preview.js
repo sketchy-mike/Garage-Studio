@@ -14,7 +14,7 @@ async function assetIndex(){
   // Static deployments have no engine; the server decides whether public access is allowed.
   let response;
   try{response=await fetch('/api/models3d',{cache:'no-store',signal:AbortSignal.timeout(10000)})}catch(e){throw new Error('Asset service unavailable: '+e.message)}
-  if(response.status===404||response.status===405)return {assets:{base:DEFAULT_ASSETS}};
+  if(response.status===404||response.status===405||response.status===503)return {assets:{base:DEFAULT_ASSETS}};
   if(!response.ok)throw new Error('Asset service HTTP '+response.status);
   if(!(response.headers.get('content-type')||'').includes('json'))return {assets:{base:DEFAULT_ASSETS}};
   const index=await response.json();

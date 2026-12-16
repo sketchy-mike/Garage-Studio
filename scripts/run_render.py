@@ -50,10 +50,14 @@ class Preview(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.allowed():
+            if urlsplit(self.path).path == '/':
+                self.path = '/hosted.html'
             super().do_GET()
 
     def do_HEAD(self):
         if self.allowed():
+            if urlsplit(self.path).path == '/':
+                self.path = '/hosted.html'
             super().do_HEAD()
 
     def do_POST(self):

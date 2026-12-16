@@ -12,7 +12,7 @@
 #ifndef OutDir
   #define OutDir "..\build_out\installer"
 #endif
-#define AppName "Predatuh's Leoniduh Edituh"
+#define AppName "Garage Studio"
 #define AppExe "GarageStudio.exe"
 
 [Setup]

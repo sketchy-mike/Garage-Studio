@@ -10,6 +10,7 @@ import tempfile
 import re
 import hashlib
 import socket
+import uuid
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -30,9 +31,17 @@ stop = threading.Event()
 last_start = 0
 job = {'status': 'idle'}
 last_job = 0
+boot_id = uuid.uuid4().hex
+job_id = None
+
+def diagnostic(event):
+    print('Garage Studio: ' + event, flush=True)
+
+diagnostic('server started')
 
 def decrypt_save(data, name, creds):
     global job
+    diagnostic('decryption worker started')
     try:
         with tempfile.TemporaryDirectory(prefix='garage-') as tmp:
             path = Path(tmp) / name
@@ -40,16 +49,27 @@ def decrypt_save(data, name, creds):
             del data
             client = garlic.Garlic(key=creds['worker_key'], install_id=creds.get('installation_id'))
             client.queue_wait = 300
-            top = Path(client.decrypt(str(path), str(Path(tmp) / 'decoded')))
+            def progress(info):
+                phase = info.get('status', '') if isinstance(info, dict) else ''
+                if phase not in ('sending', 'queued', 'running', 'done', 'completed', 'pending'):
+                    return
+                with lock:
+                    if job.get('phase') != phase:
+                        job['phase'] = phase
+                        diagnostic('job phase: ' + phase)
+            top = Path(client.decrypt(str(path), str(Path(tmp) / 'decoded'), on_progress=progress))
             files = [p for p in top.rglob('*') if p.is_file()] if top.is_dir() else [top]
             result = [{'name': p.name, 'size': p.stat().st_size} for p in files[:100]]
         with lock:
             job = {'status': 'done', 'files': result}
+        diagnostic('decryption completed; temporary files removed')
     except garlic.RateLimited as exc:
+        diagnostic('decryption rate limited')
         with lock:
             wait = max(60, int(exc.retry_after or 60))
             job = {'status': 'error', 'error': f'GarlicSaves rate limit. Wait at least {wait} seconds before retrying.', 'retryAt': time.time() + wait}
     except Exception as exc:
+        diagnostic('decryption exception: ' + type(exc).__name__)
         with lock:
             job = {'status': 'error', 'error': type(exc).__name__}
 
@@ -119,12 +139,12 @@ class Preview(SimpleHTTPRequestHandler):
         if self.allowed():
             if urlsplit(self.path).path == '/api/hosted/decrypt':
                 with lock:
-                    value = dict(job)
+                    value = dict(job, boot=boot_id, id=job_id)
                 self.reply(value)
                 return
             if urlsplit(self.path).path == '/api/hosted/auth':
                 with lock:
-                    value = dict(state)
+                    value = dict(state, boot=boot_id)
                 self.reply(value)
                 return
             if urlsplit(self.path).path == '/':
@@ -138,14 +158,15 @@ class Preview(SimpleHTTPRequestHandler):
             super().do_HEAD()
 
     def do_POST(self):
-        global state, credentials, last_start, job, last_job
+        global state, credentials, last_start, job, last_job, job_id
         if urlsplit(self.path).path == '/api/hosted/decrypt':
             if not self.allowed():
                 return
             origin = 'https://' + os.environ.get('RENDER_EXTERNAL_HOSTNAME', '')
             name = self.headers.get('X-Save-Name', '')
             digest = self.headers.get('X-Save-SHA256', '')
-            if self.headers.get('Origin') != origin or self.headers.get('X-Garage-Studio') != '1' or not re.fullmatch(r'sdimg_SAVEDATASARC[0-9]{4}', name) or not re.fullmatch(r'[0-9a-f]{64}', digest) or self.headers.get('Content-Length') != '8388608' or self.headers.get('Transfer-Encoding'):
+            request_id = self.headers.get('X-Job-ID', '')
+            if self.headers.get('Origin') != origin or self.headers.get('X-Garage-Studio') != '1' or not re.fullmatch(r'sdimg_SAVEDATASARC[0-9]{4}', name) or not re.fullmatch(r'[0-9a-f]{32}', request_id) or not re.fullmatch(r'[0-9a-f]{64}', digest) or self.headers.get('Content-Length') != '8388608' or self.headers.get('Transfer-Encoding'):
                 self.send_error(400)
                 return
             with lock:
@@ -153,20 +174,24 @@ class Preview(SimpleHTTPRequestHandler):
                     self.reply({'error':'Connect GarlicSaves or wait for current job'}, 409)
                     return
                 creds = dict(credentials)
-                job = {'status':'running'}
+                job_id = request_id
+                job = {'status':'running', 'phase':'uploading'}
+                diagnostic('upload started')
                 last_job = time.monotonic()
             try:
                 self.connection.settimeout(60)
                 data = self.rfile.read(8388608)
                 if len(data)!=8388608 or hashlib.sha256(data).hexdigest()!=digest:
                     raise ValueError('Upload integrity mismatch')
+                diagnostic('upload verified')
                 threading.Thread(target=decrypt_save,args=(data,name,creds),daemon=True).start()
             except (OSError, ValueError):
+                diagnostic('upload interrupted or invalid')
                 with lock:
                     job = {'status':'error','error':'Upload failed integrity check'}
                 self.reply(job,400)
                 return
-            self.reply({'status':'running'},202)
+            self.reply({'status':'running','boot':boot_id,'id':job_id},202)
             return
         if urlsplit(self.path).path != "/api/hosted/auth":
             self.send_error(405)

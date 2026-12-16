@@ -56,7 +56,32 @@ document.getElementById('files').addEventListener('change',async e=>{
   try{const {rows,missing,read,hashes}=await inspect(f);if(run!==generation)return;status.textContent=rows.filter(r=>r.story).length+' story save images found. '+rows.filter(r=>r.status==='Verified').length+' files verified against supplied metadata.';
    const list=document.createElement('ul');panel.append(list);for(const r of rows)line(list,'li',r.name+' · '+(r.size/1048576).toFixed(2)+' MiB · '+r.status);
    if(missing.length)line(panel,'p','Missing metadata-listed files: '+missing.join(', '));
-   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}const btn=line(panel,'button','Decrypt selected save');btn.disabled=!rows.some(r=>r.story&&r.status==='Verified');const msg=line(panel,'p','');btn.addEventListener('click',async()=>{if(!confirm('Send the selected encrypted save to the private Render server and GarlicSaves for decryption?'))return;btn.disabled=true;try{const name=select.value;const data=await read(name);const response=await fetch('/api/hosted/decrypt',{method:'POST',headers:{'X-Garage-Studio':'1','X-Save-Name':name,'X-Save-SHA256':hashes[name],'Content-Type':'application/octet-stream'},body:data});if(!response.ok)throw Error('HTTP '+response.status);msg.textContent='Decryption running…';while(true){await new Promise(r=>setTimeout(r,5000));const res=await fetch('/api/hosted/decrypt',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const job=await res.json();if(job.status==='running')continue;if(job.status==='done'){msg.textContent='Decryption successful. Temporary files removed.';for(const f of job.files)line(panel,'p',f.name+' · '+f.size+' bytes');break}throw Error(job.error||job.status)}}catch(e){msg.textContent='Decryption: '+e.message}finally{btn.disabled=false}})}
+   if(rows.some(r=>r.story)){const label=line(panel,'label','Select story save for future editing: ');const select=document.createElement('select');label.append(select);for(const r of rows.filter(r=>r.story)){const opt=line(select,'option',r.name+' — '+r.status);opt.value=r.name;opt.disabled=r.status!=='Verified'}const btn=line(panel,'button','Decrypt selected save');btn.disabled=!rows.some(r=>r.story&&r.status==='Verified');const msg=line(panel,'p','');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function statusRequest(){const res=await fetch('/api/hosted/decrypt',{cache:'no-store',signal:AbortSignal.timeout(25000)});if(!res.ok)throw Error('HTTP '+res.status);return res.json()}
+btn.addEventListener('click',async()=>{
+ if(!confirm('Send the selected encrypted save to the private Render server and GarlicSaves for decryption?'))return;
+ btn.disabled=true;
+ try{
+ const before=await statusRequest();
+ if(before.status==='running')throw Error('A job is already running. Do not submit another save.');
+ const id=crypto.randomUUID().replaceAll('-',''),name=select.value,data=await read(name);
+ msg.textContent='Uploading selected save…';
+ let accepted=false;
+ try{const response=await fetch('/api/hosted/decrypt',{method:'POST',headers:{'X-Garage-Studio':'1','X-Job-ID':id,'X-Save-Name':name,'X-Save-SHA256':hashes[name],'Content-Type':'application/octet-stream'},body:data,signal:AbortSignal.timeout(90000)});if(!response.ok){msg.textContent='Upload rejected: HTTP '+response.status;return}accepted=true}catch(e){msg.textContent='Upload response lost. Checking existing job; not resubmitting.'}
+ const deadline=Date.now()+35*60000;let misses=0;
+ while(Date.now()<deadline){
+ await sleep(Math.min(30000,5000*(misses+1)));
+ let job;try{job=await statusRequest();misses=0}catch(e){misses++;msg.textContent='Connection interrupted. Reconnecting ('+misses+')…';continue}
+ if(job.boot!==before.boot)throw Error('Server restarted. Job status lost; reconnect GarlicSaves. No automatic resubmission.');
+ if(job.id!==id){if(!accepted)throw Error('Upload not confirmed. No automatic resubmission.');throw Error('Job no longer available.')}
+ if(job.status==='running'){msg.textContent='Decryption: '+(job.phase||'processing')+'…';continue}
+ if(job.status==='done'){msg.textContent='Decryption successful. Temporary files removed.';for(const f of job.files)line(panel,'p',f.name+' · '+f.size+' bytes');return}
+ throw Error(job.error||job.status)
+ }
+ throw Error('Monitoring timed out. Check server logs before retrying.');
+ }catch(e){msg.textContent='Decryption: '+e.message}finally{btn.disabled=false}
+})}
    line(panel,'p','ZIP inspection is local. Decryption requires explicit approval; no save edits are enabled.');
   }catch(err){status.textContent='Cannot inspect ZIP: '+err.message}
  }

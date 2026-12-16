@@ -52,10 +52,10 @@ async function draw(id){
     const words=native[state.model]||[];
     const cfg=words.length?closestConfig(vehicle,words):Object.keys(vehicle.configs).find(k=>!vehicle.configs[k].emergency);
     const changed=lastModel!==state.model;
-    const a=await viewer.show({model:state.model,words:[],config:cfg},swaps,{fit,keepView:!changed,onProgress:(got,total)=>{if(id===serial)status('Loading '+got+' / '+total)}});
+    const a=await viewer.show({model:state.model,words:[],config:cfg},swaps,{fit,keepView:!changed,onProgress:(got,total)=>{if(id===serial)status(total?'Loading '+Math.min(100,Math.round(100*got/total))+'%':'Loading geometry…')}});
     if(id!==serial)return;
     lastModel=state.model;viewer.setSpin(false);
-    if(changed||state.focus){$('preview-camera').value=state.camera||'overview';camera($('preview-camera').value)}
+    if(changed||state.focus){$('preview-camera').value=changed?'overview':state.camera||'overview';camera($('preview-camera').value)}
     status((missing.length+(a.missing?.length||0))+' selections without preview geometry. '+(words.length?'Native stock matched. ':'Default manifest configuration. ')+'Width, kits, finishes and performance may not be visualized.');
   }catch(e){if(id===serial&&e.name!=='AbortError'){clear();status('3D unavailable: '+e.message)}}
 }

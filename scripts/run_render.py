@@ -52,6 +52,11 @@ def decrypt_save(data, name, creds):
                 save_client = garlic.Garlic(key=creds['worker_key'], install_id=creds.get('installation_id'))
             client = save_client
             client.queue_wait = 1800
+            # Stop on a refused submission rather than repeatedly retrying a persistent limit.
+            def trouble(exc):
+                if isinstance(exc, garlic.RateLimited):
+                    diagnostic('GarlicSaves refusal; retry-after seconds: ' + str(exc.retry_after))
+                    raise exc
             def progress(info):
                 phase = info.get('status', '') if isinstance(info, dict) else ''
                 if phase not in ('sending', 'queued', 'running', 'done', 'completed', 'pending', 'limited'):
@@ -65,7 +70,7 @@ def decrypt_save(data, name, creds):
                     if job.get('phase') != phase:
                         job['phase'] = phase
                         diagnostic('job phase: ' + phase)
-            top = Path(client.decrypt(str(path), str(Path(tmp) / 'decoded'), on_progress=progress))
+            top = Path(client.decrypt(str(path), str(Path(tmp) / 'decoded'), on_progress=progress, on_trouble=trouble))
             files = [p for p in top.rglob('*') if p.is_file()] if top.is_dir() else [top]
             result = [{'name': p.name, 'size': p.stat().st_size} for p in files[:100]]
         with lock:
@@ -74,8 +79,8 @@ def decrypt_save(data, name, creds):
     except garlic.RateLimited as exc:
         diagnostic('decryption rate limited; retry-after seconds: ' + str(exc.retry_after))
         with lock:
-            wait = max(60, int(__import__('math').ceil(exc.retry_after or 60)))
-            job = {'status': 'error', 'error': f'GarlicSaves rate limit. Wait at least {wait} seconds before retrying.', 'retryAt': time.time() + wait}
+            wait = max(900, int(__import__('math').ceil(exc.retry_after or 60)))
+            job = {'status': 'error', 'error': f'GarlicSaves rate limit. Automatic retries stopped. Wait at least {wait} seconds and check service/account availability before retrying.', 'retryAt': time.time() + wait}
     except Exception as exc:
         diagnostic('decryption exception: ' + type(exc).__name__)
         with lock:

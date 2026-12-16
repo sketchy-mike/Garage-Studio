@@ -21,6 +21,16 @@ async function assetIndex(){
   if(!index?.assets?.base)throw new Error('3D assets are disabled by the engine');
   return index;
 }
+function diagnostic(stage, message=''){
+  const info=viewer?.view?.renderer?.info;
+  const event={stage,model:latest?.model||'',parts:Object.values(latest?.parts||{}).map(String),geometries:info?.memory?.geometries,textures:info?.memory?.textures,programs:info?.programs?.length,heap:performance.memory?.usedJSHeapSize,message:String(message).replace(/https?:\/\/\S+/g,'[URL]').slice(0,300)};
+  try{window.pywebview?.api?.studio_diagnostic(event)?.catch(()=>{})}catch{}
+}
+window.addEventListener('pywebviewready',()=>diagnostic('desktop-ready'));
+window.addEventListener('error',e=>diagnostic('javascript-error',e.message));
+window.addEventListener('unhandledrejection',e=>diagnostic('promise-error',e.reason?.message||'rejected'));
+document.addEventListener('webglcontextlost',()=>diagnostic('webgl-context-lost'),true);
+setInterval(()=>diagnostic('heartbeat'),5000);
 const shared=/^(rims(?:_front|_rear)?|tyres(?:_rear)?)$/;
 function camera(mode){
   if(!viewer||!lastModel)return;
@@ -44,6 +54,7 @@ async function draw(id){
   if(!state?.model){clear();status('Select a vehicle.');return}
   if(!automatic&&!base){status('Import a local asset folder or connect an authorized library.');return}
   try{
+    diagnostic('load-start');
     status('Loading vehicle…');
     cat=await catalogue(assetIndex,local);
     const native=await stock;
@@ -69,10 +80,10 @@ async function draw(id){
     const changed=lastModel!==state.model;
     const a=await viewer.show({model:state.model,words:[],config:cfg},swaps,{fit,keepView:!changed,onProgress:(got,total)=>{if(id===serial)status(total?'Loading '+Math.min(100,Math.round(100*got/total))+'%':'Loading geometry…')}});
     if(id!==serial)return;
-    lastModel=state.model;viewer.setSpin(false);
+    lastModel=state.model;viewer.setSpin(false);diagnostic('load-complete');
     if(changed||state.focus){$('preview-camera').value=changed?'overview':state.camera||'overview';camera($('preview-camera').value)}
     status((missing.length+(a.missing?.length||0))+' selections without preview geometry. '+(words.length?'Native stock matched. ':'Default manifest configuration. ')+'Width, kits, finishes and performance may not be visualized.');
-  }catch(e){if(id===serial&&e.name!=='AbortError'){clear();status('3D unavailable: '+e.message+'. Import a local asset folder or retry the hosted library.')}}
+  }catch(e){diagnostic('load-error',e.message);if(id===serial&&e.name!=='AbortError'){clear();status('3D unavailable: '+e.message+'. Import a local asset folder or retry the hosted library.')}}
 }
 async function source(next,files=null,auto=false){
   ++serial;clearTimeout(timer);viewer?.ctl?.abort();

@@ -3,7 +3,7 @@ const out=document.getElementById('results');
 const MAX=128*1024*1024;
 let generation=0;
 function line(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
-async function inspect(file){
+async function inspect(file,decoded=false){
  if(file.size>MAX)throw Error('ZIP exceeds 128 MiB limit.');
  const b=new Uint8Array(await file.arrayBuffer()), d=new DataView(b.buffer);
  const u16=p=>d.getUint16(p,true),u32=p=>d.getUint32(p,true);
@@ -18,7 +18,7 @@ async function inspect(file){
   const flags=u16(p+8),method=u16(p+10),compressed=u32(p+20),size=u32(p+24),n=u16(p+28),x=u16(p+30),c=u16(p+32),offset=u32(p+42);
   if(p+46+n+x+c>e)throw Error('Truncated ZIP directory.');
   const name=decoder.decode(b.subarray(p+46,p+46+n));p+=46+n+x+c;
-  if(!/^[A-Za-z0-9_.() -]+$/.test(name)||name==='.'||name==='..'||entries.has(name)||flags&1||![0,8].includes(method))throw Error('Unsupported or duplicate ZIP entry.');
+  if(!(decoded?name.length<=512&&name.replace(/\/$/,'').split('/').every(part=>/^[A-Za-z0-9_.() -]+$/.test(part)&&part!=='.'&&part!=='..'): /^[A-Za-z0-9_.() -]+$/.test(name)&&name!=='.'&&name!=='..')||entries.has(name)||flags&1||![0,8].includes(method))throw Error('Unsupported or duplicate ZIP entry.');
   total+=size;if(total>MAX||offset+30>e||u32(offset)!==0x04034b50)throw Error('Invalid or oversized ZIP.');
   const start=offset+30+u16(offset+26)+u16(offset+28);
   if(start+compressed>e)throw Error('Truncated ZIP data.');
@@ -34,6 +34,7 @@ async function inspect(file){
   if(pos!==a.size)throw Error('Inflated size mismatch');return result;
  }
  const metadata=async n=>{if(!entries.has(n))return {};if(entries.get(n).size>65536)throw Error('Metadata too large');const v=JSON.parse(decoder.decode(await read(n)));if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid metadata');return v};
+ if(decoded)return {entries:Array.from(entries,([name,a])=>({name,size:a.size})),read};
  const hashes=await metadata('hashes.json'),sizes=await metadata('sizes.json');
  const rows=[];
  for(const [name,a] of entries){
@@ -99,3 +100,5 @@ async function auth(post=false){
  }catch(e){authStatus.textContent='Connection unavailable: '+e.message;authButton.disabled=false}
 }
 authButton.addEventListener('click',()=>{authorizationTab=window.open('about:blank','_blank');if(authorizationTab){authorizationTab.opener=null;authorizationTab.document.title='GarlicSaves authorization';authorizationTab.document.body.textContent='Preparing GarlicSaves authorization. Please wait…';}auth(true)});auth();setInterval(()=>auth(),5000);
+
+document.getElementById('decoded-files').addEventListener('change',async e=>{const out=document.getElementById('decoded-results');out.replaceChildren();const f=e.target.files[0];if(!f)return;const status=line(out,'p','Inspecting decrypted ZIP locally…');try{const {entries}=await inspect(f,true);status.textContent=entries.length+' ZIP entries found. Contents are not yet validated as GTA VI save data.';const list=document.createElement('ul');out.append(list);for(const entry of entries)line(list,'li',entry.name+' · '+entry.size+' bytes');}catch(err){status.textContent='Cannot inspect decrypted ZIP: '+err.message}});
